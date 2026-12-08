@@ -1,10 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>タイピング練習サイト</title>
+  <title>1500文字 長文タイピング練習（打ち分け・自動採点）</title>
   <style>
     body {
       font-family: 'Segoe UI', Meiryo, sans-serif;
@@ -14,26 +13,253 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      height: 100vh;
+      min-height: 100vh;
       margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
     }
     .container {
       background: #313244;
-      padding: 40px 60px;
+      padding: 28px 36px;
       border-radius: 16px;
-      text-align: center;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-      min-width: 320px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      width: 100%;
+      max-width: 920px;
+      box-sizing: border-box;
     }
-    h1 { font-size: 1.4rem; margin-bottom: 20px; color: #89b4fa; }
-    #jp-word { font-size: 2rem; font-weight: bold; margin-bottom: 10px; }
-    #romaji-word { font-size: 1.6rem; letter-spacing: 3px; font-family: monospace; margin-bottom: 25px; }
-    .typed { color: #a6e3a1; }
-    .untyped { color: #bac2de; }
-    .stats { display: flex; justify-content: space-around; font-size: 1.1rem; color: #f9e2af; }
-    button {
-      margin-top: 25px;
-      padding: 10px 24px;
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 {
+      font-size: 1.3rem;
+      margin: 0;
+      color: #89b4fa;
+    }
+    .time-selector button {
+      background: #45475a;
+      color: #cdd6f4;
+      border: none;
+      padding: 7px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-left: 6px;
+      transition: 0.15s;
+    }
+    .time-selector button.active {
+      background: #89b4fa;
+      color: #1e1e2e;
+      font-weight: bold;
+    }
+    .doc-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: #a6adc8;
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: #181825;
+      border-radius: 3px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #a6e3a1;
+      transition: width 0.1s linear;
+    }
+    .text-box {
+      background: #181825;
+      padding: 20px 24px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      border: 2px solid transparent;
+      transition: border-color 0.1s;
+    }
+    .text-box.miss-flash {
+      border-color: #f38ba8;
+    }
+    .scroll-pane {
+      max-height: 185px;
+      overflow-y: auto;
+      padding-right: 8px;
+      scroll-behavior: smooth;
+    }
+    .scroll-pane::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-pane::-webkit-scrollbar-thumb {
+      background: #45475a;
+      border-radius: 3px;
+    }
+    #jp-text {
+      font-size: 1.15rem;
+      line-height: 1.85;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #313244;
+      word-break: break-all;
+    }
+    .jp-typed {
+      color: #a6e3a1;
+    }
+    .jp-current {
+      color: #1e1e2e;
+      background-color: #f9e2af;
+      border-radius: 3px;
+      padding: 0 2px;
+      font-weight: bold;
+    }
+    .jp-untyped {
+      color: #cdd6f4;
+    }
+    #romaji-text {
+      font-size: 1.15rem;
+      line-height: 1.8;
+      letter-spacing: 1.2px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      word-break: break-all;
+      max-height: 120px;
+    }
+    .typed {
+      color: #a6e3a1;
+    }
+    .current {
+      color: #f9e2af;
+      border-bottom: 2px solid #f9e2af;
+      background-color: rgba(249, 226, 175, 0.2);
+    }
+    .untyped {
+      color: #7f849c;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      text-align: center;
+      background: #181825;
+      padding: 14px;
+      border-radius: 10px;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: #a6adc8;
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #f9e2af;
+    }
+    .controls {
+      text-align: center;
+      margin-top: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .sub-btn {
+      background: #45475a;
+      color: #cdd6f4;
+      border: none;
+      padding: 7px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .sub-btn:hover {
+      background: #585b70;
+    }
+    .hint {
+      font-size: 0.85rem;
+      color: #a6adc8;
+    }
+    /* 自動採点結果画面（モーダル） */
+    .result-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 27, 0.88);
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .result-card {
+      background: #313244;
+      padding: 34px 40px;
+      border-radius: 18px;
+      max-width: 540px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+      border: 1px solid #45475a;
+    }
+    .result-title {
+      font-size: 1.45rem;
+      color: #89b4fa;
+      margin: 0 0 12px;
+    }
+    .rank-badge {
+      display: inline-block;
+      font-size: 3rem;
+      font-weight: 900;
+      width: 80px;
+      height: 80px;
+      line-height: 80px;
+      border-radius: 50%;
+      margin: 6px 0 14px;
+      background: #181825;
+      border: 3px solid #f9e2af;
+    }
+    .rank-S { color: #f9e2af; border-color: #f9e2af; }
+    .rank-A { color: #a6e3a1; border-color: #a6e3a1; }
+    .rank-B { color: #89b4fa; border-color: #89b4fa; }
+    .rank-C { color: #fab387; border-color: #fab387; }
+    .rank-D { color: #f38ba8; border-color: #f38ba8; }
+    .score-display {
+      font-size: 1.65rem;
+      font-weight: bold;
+      color: #cdd6f4;
+      margin-bottom: 18px;
+    }
+    .score-display span {
+      color: #a6e3a1;
+      font-size: 2.1rem;
+    }
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      background: #181825;
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 22px;
+      text-align: left;
+    }
+    .result-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 6px;
+      border-bottom: 1px solid #313244;
+      font-size: 0.92rem;
+    }
+    .result-item strong {
+      color: #f9e2af;
+    }
+    .action-btn {
+      padding: 12px 32px;
       font-size: 1rem;
       border: none;
       border-radius: 8px;
@@ -42,111 +268,520 @@
       font-weight: bold;
       cursor: pointer;
     }
-    button:hover { background: #b4befe; }
+    .action-btn:hover {
+      background: #b4befe;
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>タイピング練習</h1>
-    <div id="jp-word">スペースキーでスタート</div>
-    <div id="romaji-word">PRESS SPACE</div>
-    <div class="stats">
-      <div>スコア: <span id="score">0</span></div>
-      <div>ミス: <span id="miss">0</span></div>
-      <div>残り時間: <span id="time">30</span>秒</div>
+    <div class="header">
+      <h1>1500文字 長文タイピング練習</h1>
+      <div class="time-selector" id="time-selector">
+        <button class="active" onclick="setDuration(60, this)">1分</button>
+        <button onclick="setDuration(180, this)">3分</button>
+        <button onclick="setDuration(300, this)">5分</button>
+        <button onclick="setDuration(600, this)">10分</button>
+      </div>
     </div>
-    <button id="reset-btn" style="display:none;" onclick="startGame()">もう一度プレイ</button>
+
+    <div class="doc-info">
+      <span id="doc-length-info">生成文字数：準備中</span>
+      <span id="progress-info">進捗：0.0%</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-bar"></div>
+    </div>
+
+    <div class="text-box" id="text-box">
+      <div class="scroll-pane" id="jp-text">スペースキーを押してスタート（毎回約1500文字の長文を自動生成します）</div>
+      <div class="scroll-pane" id="romaji-text">PRESS SPACE TO START</div>
+    </div>
+
+    <div class="stats">
+      <div>
+        <div class="stat-label">残り時間</div>
+        <div class="stat-value"><span id="time">01:00</span></div>
+      </div>
+      <div>
+        <div class="stat-label">入力文字数</div>
+        <div class="stat-value"><span id="jp-typed-count">0</span>文字</div>
+      </div>
+      <div>
+        <div class="stat-label">総打鍵数</div>
+        <div class="stat-value"><span id="typed-count">0</span></div>
+      </div>
+      <div>
+        <div class="stat-label">KPM</div>
+        <div class="stat-value"><span id="kpm">0</span></div>
+      </div>
+      <div>
+        <div class="stat-label">正確率</div>
+        <div class="stat-value"><span id="accuracy">100</span>%</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="sub-btn" onclick="regeneratePreview()">別の1500文字文章を生成</button>
+      <div class="hint">※打ち分け対応（si/shi, ti/chi, tu/tsu, n/nn 等） / Escキーで中断・リセット</div>
+    </div>
+  </div>
+
+  <!-- 自動採点結果画面 -->
+  <div class="result-overlay" id="result-overlay">
+    <div class="result-card">
+      <h2 class="result-title">自動採点結果</h2>
+      <div class="rank-badge" id="res-rank">A</div>
+      <div class="score-display">総合スコア：<span id="res-score">0</span> 点</div>
+      <div class="result-grid">
+        <div class="result-item"><span>入力文字数</span><strong id="res-jp-chars">0 / 1500 文字</strong></div>
+        <div class="result-item"><span>総打鍵数</span><strong id="res-typed">0 打鍵</strong></div>
+        <div class="result-item"><span>平均速度 (KPM)</span><strong id="res-kpm">0 打鍵/分</strong></div>
+        <div class="result-item"><span>正確率</span><strong id="res-acc">100 %</strong></div>
+        <div class="result-item"><span>ミスタイプ数</span><strong id="res-miss">0 回</strong></div>
+        <div class="result-item"><span>設定時間</span><strong id="res-time">1 分</strong></div>
+      </div>
+      <button class="action-btn" onclick="closeResultAndRestart()">新しい長文で再挑戦</button>
+    </div>
   </div>
 
   <script>
-    const words = [
-      { jp: "寿司打", romaji: "sushida" },
-      { jp: "基本情報技術者", romaji: "kihonjouhougijutsusha" },
-      { jp: "プログラミング", romaji: "puroguramingu" },
-      { jp: "キーボード", romaji: "ki-bo-do" },
-      { jp: "アルゴリズム", romaji: "arugorizumu" },
-      { jp: "データベース", romaji: "de-tabe-su" },
-      { jp: "インターネット", romaji: "inta-netto" },
-      { jp: "セキュリティ", romaji: "sekyurithi" }
+    // 約1500文字の自然な長文をランダム生成するための文章パーツ群
+    const SENTENCE_POOL = [
+      { jp: "現代の情報社会において、キーボードを用いた正確な文字入力はあらゆる作業の基礎となる重要なスキルです。", kana: "げんだいのじょうほうしゃかいにおいて、きーぼーどをもちいたせいかくなもじにゅうりょくはあらゆるさぎょうのきそとなるじゅうようなすきるです。" },
+      { jp: "思考のスピードを妨げることなく文章を打ち込むことができれば、資料作成やプログラミングの効率は飛躍的に向上します。", kana: "しこうのすぴーどをさまたげることなくぶんしょうをうちこむことができれば、しりょうさくせいやぷろぐらみんぐのこうりつはひゃくてきにこうじょうします。" },
+      { jp: "タイピングを上達させる上で最も大切なのは、最初から速さを求めるのではなく、一文字ずつ確実に打つ習慣を身につけることです。", kana: "たいぴんぐをじょうたつさせるうえでもっともたいせつなのは、さいしょからはやさをもとめるのではなく、ひともじずつかくじつにうつしゅうかんをみにつけることです。" },
+      { jp: "ミスタイプが増えるとバックスペースキーで修正する手間が発生し、結果として全体の作業時間が長くなってしまいます。", kana: "みすたいぷがふえるとばっくすぺーすきーでしゅうせいするてまがはっせいし、けっかとしてぜんたいのさぎょうじかんがながくなってしまいます。" },
+      { jp: "ホームポジションに指を置き、画面だけを見てキーの位置を感覚で覚えるタッチタイピングを習得すると視線の移動が減り疲労も軽減されます。", kana: "ほーむぽじしょんにゆびをおき、がめんだけをみてきーのいちをかんかくでおぼえるたっちたいぴんぐをしゅうとくするとしせんのいどうがへりひろうもけいげんされます。" },
+      { jp: "コンピュータの五大装置は、制御装置、演算装置、記憶装置、入力装置、出力装置から構成されており、互いに連携して動作しています。", kana: "こんぴゅーたのごだいそうちは、せいぎょそうち、えんざんそうち、きおくそうち、にゅうりょくそうち、しゅつりょくそうちからこうせいされており、たがいにれんけいしてどうさしています。" },
+      { jp: "アルゴリズムとは問題を解決するための明確な手順のことであり、同じ結果を得る場合でも計算量の少ない設計を選ぶことが求められます。", kana: "あるごりずむとはもんだいをかいけつするためのめいかくなてじゅんのことであり、おなじけっかをえるばあいでもけいさんりょうのすくないせっけいをえらぶことがもとめられます。" },
+      { jp: "インターネットを通じたデータのやり取りでは、通信内容の盗聴や改ざんを防ぐために暗号化技術やデジタル署名が広く活用されています。", kana: "いんたーねっとをつうじたでーたのやりとりでは、つうしんないようのとうちょうやかいざんをふせぐためにあんごうかぎじゅつやでじたるしょめいがひろくかつようされています。" },
+      { jp: "新しい技術や知識を学ぶ際には、ただ本を読むだけでなく実際に自分の手を動かして試してみることで理解がより深まります。", kana: "あたらしいぎじゅつやちしきをまなぶさいには、ただほんをよむだけでなくじっさいにじぶんのてをうごかしてためしてみることでりかいがよりふかまります。" },
+      { jp: "毎日のわずかな時間でも継続して練習を積み重ねることで、指の動きが自然と滑らかになり長文でもリズムよく打てるようになります。", kana: "まいにちのわずかなじかんでもけいぞくしてれんしゅうをつみかさねることで、ゆびのうごきがしぜんとなめらかになりちょうぶんでもりずむよくうてるようになります。" },
+      { jp: "季節の移り変わりとともに自然の表情は大きく変化し、春の穏やかな風や夏の強い日差し、秋の澄んだ空気や冬の静けさが日々の暮らしを彩ります。", kana: "きせつのうつりかわりとともにしぜんのひょうじょうはおおきくへんかし、はるのおだやかなかぜやなつのつよいひざし、あきのすんだくうきやふゆのしずけさがひびのくらしをいろどります。" },
+      { jp: "読書は他者の経験や知識を追体験できる貴重な手段であり、一冊の本との出会いがその後の人生の考え方に大きな影響を与えることもあります。", kana: "どくしょはたしゃのけいけんやちしきをついたいけんできるきちょうなしゅだんであり、いっさつのほんとのであいがそのごのじんせいのかんがえかたにおおきなえいきょうをあたえることもあります。" },
+      { jp: "質の高い睡眠とバランスの取れた食事は集中力を維持するために不可欠であり、日中のパフォーマンスを高める土台となります。", kana: "しつのたかいすいみんとばらんすのとれたしょくじはしゅうちゅうりょくをいじするためにふかけつであり、にっちゅうのぱふぉーまんすをたかめるどだいとなります。" },
+      { jp: "複雑な課題に直面したときは、一度にすべてを解決しようとするのではなく、小さな要素に分解して一つずつ順番に処理していくのが効果的です。", kana: "ふくざつなかだいにちょくめんしたときは、いちどにすべてをかいけつしようとするのではなく、ちいさなようそにぶんかいしてひとつずつじゅんばんにしょりしていくのがこうかてきです。" },
+      { jp: "ソフトウェア開発の現場では、機能を追加するだけでなく後から読みやすく保守しやすいコードを書くことがチーム全体の生産性を高めます。", kana: "そふとうぇあかいはつのげんばでは、きのうをついかするだけでなくあとからよみやすくほしゅしやすいこーどをかくことがちーむぜんたいのせいさんせいをたかめます。" },
+      { jp: "データ分析においては、集めた数値の表面的な変化だけを見るのではなく、その背景にある要因や相関関係を冷静に見極める姿勢が重要です。", kana: "でーたぶんせきにおいては、あつめたすうちのかいめんてきなへんかだけをみるのではなく、そのはいけいにあるよういんやそうかんかんけいをれいせいにみきわめるしせいがじゅうようです。" },
+      { jp: "目標を達成するためには、長期的なビジョンを描きつつ今日一日に取り組むべき具体的な行動へと落とし込むことが成功への近道になります。", kana: "もくひょうをたっせいするためには、ちょうきてきなびじょんをえがきつつきょういちにちにとりくむべきぐたいてきなこうどうへとおとしこむことがせいこうへのちかみちになります。" },
+      { jp: "異なる視点や意見を持つ人々と対話を重ねることで、自分一人では思いつかなかった新しいアイデアや解決策が生まれることがあります。", kana: "ことなるしてんやいけんをもつひとびととたいわをかさねることで、じぶんひとりではおもいつかなかったあたらしいあいであやかいけつさくがうまれることがあります。" },
+      { jp: "長時間の作業を続けるときは、適度に休憩を挟んで背筋を伸ばし、遠くの景色を眺めることで目や肩の緊張をほぐすことができます。", kana: "ちょうじかんのさぎょうをつづけるときは、てきどにきゅうけいをはさんでせすじをのばし、とおくのけしきをながめることでめやかたのきんちょうをほぐすことができます。" },
+      { jp: "便利なデジタルツールが普及した現代だからこそ、道具に振り回されるのではなく目的に応じて適切に使いこなす判断力が求められています。", kana: "べんりなでじたるつーるがふきゅうしたげんだいだからこそ、どうぐにふりまわされるのではなくもくてきにおうじててきせつにつかいこなすはんだんりょくがもとめられています。" },
+      { jp: "クラウドサービスの進化により、場所や端末を問わず必要な情報へ瞬時にアクセスし、複数人で同時に編集作業を行うことが当たり前になりました。", kana: "くらうどさーびすのしんかにより、ばしょやたんまつをとわずひつようなじょうほうへしゅんじにあくせすし、ふくすうにんでどうじにへんしゅうさぎょうをおこなうことがあたりまえになりました。" },
+      { jp: "言語の表現は時代とともに変化していきますが、相手に自分の意図を誤解なく正確に伝えるためには論理的な構成と丁寧な言葉選びが欠かせません。", kana: "げんごのひょうげんはじだいとともにへんかしていきますが、あいてにじぶんのいとをごかいなくせいかくにつたえるためにはろんりてきなこうせいとていねいなことばえらびがかかせません。" },
+      { jp: "失敗を恐れて行動をためらうよりも、小さな試行錯誤を素早く繰り返して改善を続けることで、変化の激しい環境にも柔軟に対応できるようになります。", kana: "しっぱいをおそれてこうどうをためらうよりも、ちいさなしこうさくごをすばやくくりかえしてかいぜんをつづけることで、へんかのはげしいかんきょうにもじゅうなんにたいおうできるようになります。" },
+      { jp: "静かな朝の時間に一日の予定を整理すると、優先順位が明確になり落ち着いた気持ちで仕事や勉強をスタートさせることができます。", kana: "しずかなあさのじかんにいちにちのよていをせいりすると、ゆうせんじゅんいがめいかくになりおちついたきもちでしごとやべんきょうをすたーとさせることができます。" },
+      { jp: "ネットワークセキュリティの基本は、パスワードの適切な管理やソフトウェアの最新化など、日常的な対策を怠らないことにあります。", kana: "ねっとわーくせきゅりてぃのきほんは、ぱすわーどのてきせつなかんりやそふとうぇあのさいしんかなど、にちじょうてきなたいさくをおこたらないことにあります。" },
+      { jp: "科学技術の発展は私たちの生活を豊かにしましたが、それと同時にエネルギー問題や環境保全といった地球規模の課題への取り組みも急務となっています。", kana: "かがくぎじゅつのはってんはわたしたちのせいかつをゆたかにしましたが、それとどうじにえねるぎーもんだいやかんきょうほぜんといったちきゅうきぼのかだいへのとりくみもきゅうむとなっています。" },
+      { jp: "音楽や絵画などの芸術に触れる時間は、日常の忙しさから心を解放し、豊かな感受性や創造力を育む大切なひとときになります。", kana: "おんがくやかいがなどのげいじゅつにふれるじかんは、にちじょうのいそがしさからこころをかいほうし、ゆたかなかんじゅせいやそうぞうりょくをはぐくむたいせつなひとときになります。" },
+      { jp: "分からない言葉や概念に出会ったとき、すぐに調べて自分の言葉で説明できるようにしておくと、知識がしっかりと定着します。", kana: "わからないことばやがいねんにであったとき、すぐにしらべてじぶんのことばでせつめいできるようにしておくと、ちしきがしっかりとていちゃくします。" }
     ];
 
-    let currentWord = {};
-    let charIndex = 0;
-    let score = 0;
-    let miss = 0;
-    let timeLeft = 30;
+    // かな→ローマ字候補テーブル
+    const KANA_MAP = {
+      "あ": ["a"], "い": ["i", "yi"], "う": ["u", "wu", "whu"], "え": ["e"], "お": ["o"],
+      "か": ["ka", "ca"], "き": ["ki"], "く": ["ku", "cu", "qu"], "け": ["ke"], "こ": ["ko", "co"],
+      "さ": ["sa"], "し": ["shi", "si", "ci"], "す": ["su"], "せ": ["se", "ce"], "そ": ["so"],
+      "た": ["ta"], "ち": ["chi", "ti"], "つ": ["tsu", "tu"], "て": ["te"], "と": ["to"],
+      "な": ["na"], "に": ["ni"], "ぬ": ["nu"], "ね": ["ne"], "の": ["no"],
+      "は": ["ha"], "ひ": ["hi"], "ふ": ["fu", "hu"], "へ": ["he"], "ほ": ["ho"],
+      "ま": ["ma"], "み": ["mi"], "む": ["mu"], "め": ["me"], "も": ["mo"],
+      "や": ["ya"], "ゆ": ["yu"], "よ": ["yo"],
+      "ら": ["ra"], "り": ["ri"], "る": ["ru"], "れ": ["re"], "ろ": ["ro"],
+      "わ": ["wa"], "を": ["wo"], "ん": ["nn", "n'", "xn"],
+      "が": ["ga"], "ぎ": ["gi"], "ぐ": ["gu"], "げ": ["ge"], "ご": ["go"],
+      "ざ": ["za"], "じ": ["ji", "zi"], "ず": ["zu"], "ぜ": ["ze"], "ぞ": ["zo"],
+      "だ": ["da"], "ぢ": ["di"], "づ": ["du"], "で": ["de"], "ど": ["do"],
+      "ば": ["ba"], "び": ["bi"], "ぶ": ["bu"], "べ": ["be"], "ぼ": ["bo"],
+      "ぱ": ["pa"], "ぴ": ["pi"], "ぷ": ["pu"], "ぺ": ["pe"], "ぽ": ["po"],
+      "ぁ": ["xa", "la"], "ぃ": ["xi", "li", "xyi", "lyi"], "ぅ": ["xu", "lu"], "ぇ": ["xe", "le", "xye", "lye"], "ぉ": ["xo", "lo"],
+      "ゃ": ["xya", "lya"], "ゅ": ["xyu", "lyu"], "ょ": ["xyo", "lyo"], "っ": ["xtu", "ltu", "xtsu", "ltsu"],
+      "きゃ": ["kya"], "きぃ": ["kyi"], "きゅ": ["kyu"], "きぇ": ["kye"], "きょ": ["kyo"],
+      "しゃ": ["sha", "sya"], "しぃ": ["syi"], "しゅ": ["shu", "syu"], "しぇ": ["she", "sye"], "しょ": ["sho", "syo"],
+      "ちゃ": ["cha", "tya", "cya"], "ちぃ": ["tyi", "cyi"], "ちゅ": ["chu", "tyu", "cyu"], "ちぇ": ["che", "tye", "cye"], "ちょ": ["cho", "tyo", "cyo"],
+      "にゃ": ["nya"], "にぃ": ["nyi"], "にゅ": ["nyu"], "にぇ": ["nye"], "にょ": ["nyo"],
+      "ひゃ": ["hya"], "ひぃ": ["hyi"], "ひゅ": ["hyu"], "ひぇ": ["hye"], "ひょ": ["hyo"],
+      "みゃ": ["mya"], "みぃ": ["myi"], "みゅ": ["myu"], "みぇ": ["mye"], "みょ": ["myo"],
+      "りゃ": ["rya"], "りぃ": ["ryi"], "りゅ": ["ryu"], "りぇ": ["rye"], "りょ": ["ryo"],
+      "ぎゃ": ["gya"], "ぎぃ": ["gyi"], "ぎゅ": ["gyu"], "ぎぇ": ["gye"], "ぎょ": ["gyo"],
+      "じゃ": ["ja", "zya", "jya"], "じぃ": ["zyi", "jyi"], "じゅ": ["ju", "zyu", "jyu"], "じぇ": ["je", "zye", "jye"], "じょ": ["jo", "zyo", "jyo"],
+      "ぢゃ": ["dya"], "ぢぃ": ["dyi"], "ぢゅ": ["dyu"], "ぢぇ": ["dye"], "ぢょ": ["dyo"],
+      "びゃ": ["bya"], "びぃ": ["byi"], "びゅ": ["byu"], "びぇ": ["bye"], "びょ": ["byo"],
+      "ぴゃ": ["pya"], "ぴぃ": ["pyi"], "ぴゅ": ["pyu"], "ぴぇ": ["pye"], "ぴょ": ["pyo"],
+      "ふぁ": ["fa", "fwa"], "ふぃ": ["fi", "fwi", "fyi"], "ふぇ": ["fe", "fwe", "fye"], "ふぉ": ["fo", "fwo"],
+      "てぃ": ["thi"], "でぃ": ["dhi"], "とぅ": ["twu"], "どぅ": ["dwu"],
+      "うぃ": ["wi", "whi"], "うぇ": ["we", "whe"], "うぉ": ["who"],
+      "ー": ["-"], "、": [","], "。": ["."], "！": ["!"], "？": ["?"], " ": [" "]
+    };
+
+    // 約1500文字の文章をランダムに組み立てる関数
+    function generate1500CharDocument() {
+      const targetLength = 1500;
+      let fullJp = "";
+      let fullKana = "";
+      let lastIdx = -1;
+
+      while (fullJp.length < targetLength) {
+        let idx;
+        do {
+          idx = Math.floor(Math.random() * SENTENCE_POOL.length);
+        } while (idx === lastIdx && SENTENCE_POOL.length > 1);
+        lastIdx = idx;
+
+        const item = SENTENCE_POOL[idx];
+        // 目標1500文字を大きく超えない範囲で連結
+        if (fullJp.length + item.jp.length > 1560 && fullJp.length >= 1450) {
+          break;
+        }
+        fullJp += item.jp;
+        fullKana += item.kana;
+      }
+
+      return { jp: fullJp, kana: fullKana };
+    }
+
+    // かな文字列を打ち分け可能なチャンク配列に分解
+    function parseKanaToChunks(kanaStr) {
+      const chunks = [];
+      let i = 0;
+
+      while (i < kanaStr.length) {
+        const ch = kanaStr[i];
+        const next1 = kanaStr[i + 1] || "";
+        const next2 = kanaStr[i + 2] || "";
+
+        if (ch === "っ" && next1) {
+          let nextCandidates = [];
+          const twoChar = next1 + next2;
+          if (next2 && KANA_MAP[twoChar]) {
+            nextCandidates = KANA_MAP[twoChar];
+          } else if (KANA_MAP[next1]) {
+            nextCandidates = KANA_MAP[next1];
+          }
+
+          const sokuonOptions = [];
+          nextCandidates.forEach(rom => {
+            const firstChar = rom[0];
+            if (firstChar && /[a-z]/.test(firstChar) && !["a","i","u","e","o","n"].includes(firstChar)) {
+              if (!sokuonOptions.includes(firstChar)) {
+                sokuonOptions.push(firstChar);
+              }
+            }
+          });
+          sokuonOptions.push("xtu", "ltu", "xtsu", "ltsu");
+          chunks.push({ kana: ch, options: sokuonOptions, typed: "" });
+          i += 1;
+          continue;
+        }
+
+        if (ch === "ん") {
+          const singleNOk = next1 && !/^[あいうえおなにぬねのやゆよん、。！？ー\s]/.test(next1);
+          const nOptions = singleNOk ? ["n", "nn", "n'", "xn"] : ["nn", "n'", "xn"];
+          chunks.push({ kana: ch, options: nOptions, typed: "" });
+          i += 1;
+          continue;
+        }
+
+        const two = ch + next1;
+        if (next1 && KANA_MAP[two]) {
+          chunks.push({ kana: two, options: [...KANA_MAP[two]], typed: "" });
+          i += 2;
+          continue;
+        }
+
+        if (KANA_MAP[ch]) {
+          chunks.push({ kana: ch, options: [...KANA_MAP[ch]], typed: "" });
+          i += 1;
+          continue;
+        }
+
+        chunks.push({ kana: ch, options: [ch], typed: "" });
+        i += 1;
+      }
+      return chunks;
+    }
+
+    let duration = 60;
+    let timeLeft = 60;
+    let currentDoc = { jp: "", kana: "" };
+    let chunks = [];
+    let chunkIndex = 0;
+    let totalTyped = 0;
+    let missCount = 0;
     let isPlaying = false;
     let timer = null;
 
-    const jpEl = document.getElementById("jp-word");
-    const romajiEl = document.getElementById("romaji-word");
-    const scoreEl = document.getElementById("score");
-    const missEl = document.getElementById("miss");
+    const jpEl = document.getElementById("jp-text");
+    const romajiEl = document.getElementById("romaji-text");
+    const textBoxEl = document.getElementById("text-box");
     const timeEl = document.getElementById("time");
-    const resetBtn = document.getElementById("reset-btn");
+    const docLengthInfoEl = document.getElementById("doc-length-info");
+    const progressInfoEl = document.getElementById("progress-info");
+    const progressBarEl = document.getElementById("progress-bar");
+    const jpTypedCountEl = document.getElementById("jp-typed-count");
+    const typedCountEl = document.getElementById("typed-count");
+    const kpmEl = document.getElementById("kpm");
+    const accuracyEl = document.getElementById("accuracy");
+    const resultOverlay = document.getElementById("result-overlay");
 
-    function setNextWord() {
-      currentWord = words[Math.floor(Math.random() * words.length)];
-      charIndex = 0;
-      renderWord();
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = (sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
     }
 
-    function renderWord() {
-      jpEl.textContent = currentWord.jp;
-      const typed = currentWord.romaji.slice(0, charIndex);
-      const untyped = currentWord.romaji.slice(charIndex);
-      romajiEl.innerHTML = `<span class="typed">${typed}</span><span class="untyped">${untyped}</span>`;
+    function setDuration(sec, btn) {
+      if (isPlaying) return;
+      duration = sec;
+      timeLeft = sec;
+      timeEl.textContent = formatTime(timeLeft);
+      document.querySelectorAll(".time-selector button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function prepareDocument() {
+      currentDoc = generate1500CharDocument();
+      chunks = parseKanaToChunks(currentDoc.kana);
+      chunkIndex = 0;
+      docLengthInfoEl.textContent = `生成文字数：${currentDoc.jp.length}文字`;
+      progressInfoEl.textContent = `進捗：0.0%`;
+      progressBarEl.style.width = "0%";
+      renderText();
+    }
+
+    function regeneratePreview() {
+      if (isPlaying) {
+        resetToStandby();
+      }
+      prepareDocument();
+    }
+
+    function getCompletedJpLength() {
+      if (chunks.length === 0) return 0;
+      const ratio = chunkIndex / chunks.length;
+      return Math.min(currentDoc.jp.length, Math.floor(currentDoc.jp.length * ratio));
+    }
+
+    function renderText() {
+      // 日本語長文のハイライト表示（進捗割合に応じた位置をハイライト）
+      const jpPos = getCompletedJpLength();
+      const jpTyped = currentDoc.jp.slice(0, jpPos);
+      const jpCurrent = currentDoc.jp.slice(jpPos, jpPos + 1);
+      const jpUntyped = currentDoc.jp.slice(jpPos + 1);
+
+      jpEl.innerHTML = `<span class="jp-typed">${jpTyped}</span><span class="jp-current" id="jp-cursor">${jpCurrent}</span><span class="jp-untyped">${jpUntyped}</span>`;
+
+      // ローマ字長文のハイライト表示
+      let typedStr = "";
+      let currentChar = "";
+      let untypedStr = "";
+
+      chunks.forEach((chunk, idx) => {
+        if (idx < chunkIndex) {
+          typedStr += chunk.typed;
+        } else if (idx === chunkIndex) {
+          const activeOption = chunk.options.find(opt => opt.startsWith(chunk.typed)) || chunk.options[0];
+          typedStr += chunk.typed;
+          currentChar = activeOption.slice(chunk.typed.length, chunk.typed.length + 1);
+          untypedStr += activeOption.slice(chunk.typed.length + 1);
+        } else {
+          untypedStr += chunk.options[0];
+        }
+      });
+
+      romajiEl.innerHTML = `<span class="typed">${typedStr}</span><span class="current" id="romaji-cursor">${currentChar}</span><span class="untyped">${untypedStr}</span>`;
+
+      // 現在の入力カーソル位置が常に枠の中央付近に来るように自動スクロール
+      const jpCursor = document.getElementById("jp-cursor");
+      if (jpCursor) {
+        jpEl.scrollTop = Math.max(0, jpCursor.offsetTop - jpEl.offsetTop - 75);
+      }
+      const romajiCursor = document.getElementById("romaji-cursor");
+      if (romajiCursor) {
+        romajiEl.scrollTop = Math.max(0, romajiCursor.offsetTop - romajiEl.offsetTop - 45);
+      }
+    }
+
+    function updateStats() {
+      const jpChars = getCompletedJpLength();
+      const progressPct = chunks.length > 0 ? Math.min(100, (chunkIndex / chunks.length) * 100) : 0;
+
+      jpTypedCountEl.textContent = jpChars;
+      typedCountEl.textContent = totalTyped;
+      progressInfoEl.textContent = `進捗：${progressPct.toFixed(1)}%`;
+      progressBarEl.style.width = `${progressPct}%`;
+
+      const elapsedSec = duration - timeLeft;
+      if (elapsedSec > 0) {
+        const kpm = Math.round((totalTyped / elapsedSec) * 60);
+        kpmEl.textContent = kpm;
+      }
+      const totalAttempts = totalTyped + missCount;
+      const acc = totalAttempts > 0 ? Math.round((totalTyped / totalAttempts) * 100) : 100;
+      accuracyEl.textContent = acc;
     }
 
     function startGame() {
-      score = 0;
-      miss = 0;
-      timeLeft = 30;
+      totalTyped = 0;
+      missCount = 0;
+      timeLeft = duration;
       isPlaying = true;
-      scoreEl.textContent = score;
-      missEl.textContent = miss;
-      timeEl.textContent = timeLeft;
-      resetBtn.style.display = "none";
-      setNextWord();
+
+      resultOverlay.style.display = "none";
+      timeEl.textContent = formatTime(timeLeft);
+      jpTypedCountEl.textContent = 0;
+      typedCountEl.textContent = 0;
+      kpmEl.textContent = 0;
+      accuracyEl.textContent = 100;
+
+      if (!currentDoc.jp || chunkIndex > 0) {
+        prepareDocument();
+      } else {
+        renderText();
+      }
 
       clearInterval(timer);
       timer = setInterval(() => {
         timeLeft--;
-        timeEl.textContent = timeLeft;
+        timeEl.textContent = formatTime(timeLeft);
+        updateStats();
         if (timeLeft <= 0) {
-          endGame();
+          endGameAndGrade(false);
         }
       }, 1000);
     }
 
-    function endGame() {
+    // 時間終了時または1500文字完走時の自動採点システム
+    function endGameAndGrade(isAllClear) {
       isPlaying = false;
       clearInterval(timer);
-      jpEl.textContent = "終了！";
-      romajiEl.textContent = `結果: ${score}問クリア / ミス ${miss}回`;
-      resetBtn.style.display = "inline-block";
+      updateStats();
+
+      const elapsedSec = Math.max(1, duration - timeLeft);
+      const finalKpm = Math.round((totalTyped / elapsedSec) * 60);
+      const totalAttempts = totalTyped + missCount;
+      const finalAcc = totalAttempts > 0 ? (totalTyped / totalAttempts) * 100 : 0;
+      const roundedAcc = Math.round(finalAcc * 10) / 10;
+      const completedJpChars = isAllClear ? currentDoc.jp.length : getCompletedJpLength();
+
+      // 総合スコア計算：KPM × (正確率の2乗) + 入力文字数ボーナス
+      const accuracyMultiplier = Math.pow(finalAcc / 100, 2);
+      const rawScore = Math.round(finalKpm * accuracyMultiplier * 10 + completedJpChars * 1.5);
+
+      let rank = "D";
+      if (rawScore >= 3500 && roundedAcc >= 95) {
+        rank = "S";
+      } else if (rawScore >= 2400 && roundedAcc >= 90) {
+        rank = "A";
+      } else if (rawScore >= 1500) {
+        rank = "B";
+      } else if (rawScore >= 750) {
+        rank = "C";
+      }
+
+      const rankEl = document.getElementById("res-rank");
+      rankEl.textContent = rank;
+      rankEl.className = `rank-badge rank-${rank}`;
+
+      document.getElementById("res-score").textContent = rawScore.toLocaleString();
+      document.getElementById("res-jp-chars").textContent = `${completedJpChars} / ${currentDoc.jp.length} 文字`;
+      document.getElementById("res-typed").textContent = `${totalTyped} 打鍵`;
+      document.getElementById("res-kpm").textContent = `${finalKpm} 打鍵/分`;
+      document.getElementById("res-acc").textContent = `${roundedAcc} %`;
+      document.getElementById("res-miss").textContent = `${missCount} 回`;
+      document.getElementById("res-time").textContent = `${Math.round(duration / 60)} 分`;
+
+      resultOverlay.style.display = "flex";
     }
 
+    function closeResultAndRestart() {
+      resultOverlay.style.display = "none";
+      prepareDocument();
+      startGame();
+    }
+
+    function resetToStandby() {
+      isPlaying = false;
+      clearInterval(timer);
+      timeLeft = duration;
+      timeEl.textContent = formatTime(timeLeft);
+      resultOverlay.style.display = "none";
+      prepareDocument();
+    }
+
+    function flashMiss() {
+      textBoxEl.classList.add("miss-flash");
+      setTimeout(() => textBoxEl.classList.remove("miss-flash"), 120);
+    }
+
+    // 初期表示時に最初の1500文字を生成してプレビュー表示
+    prepareDocument();
+
     window.addEventListener("keydown", (e) => {
-      if (!isPlaying && e.code === "Space") {
+      if (e.code === "Escape" && isPlaying) {
+        resetToStandby();
+        return;
+      }
+      if (!isPlaying && e.code === "Space" && resultOverlay.style.display !== "flex") {
+        e.preventDefault();
         startGame();
         return;
       }
       if (!isPlaying) return;
       if (e.key.length !== 1) return;
 
-      if (e.key === currentWord.romaji[charIndex]) {
-        charIndex++;
-        if (charIndex === currentWord.romaji.length) {
-          score++;
-          scoreEl.textContent = score;
-          setNextWord();
-        } else {
-          renderWord();
+      const key = e.key.toLowerCase();
+      const currentChunk = chunks[chunkIndex];
+      const nextTyped = currentChunk.typed + key;
+
+      const matchedOptions = currentChunk.options.filter(opt => opt.startsWith(nextTyped));
+
+      if (matchedOptions.length > 0) {
+        currentChunk.typed = nextTyped;
+        totalTyped++;
+
+        if (matchedOptions.includes(nextTyped)) {
+          chunkIndex++;
+          if (chunkIndex >= chunks.length) {
+            updateStats();
+            renderText();
+            endGameAndGrade(true);
+            return;
+          }
         }
+        updateStats();
+        renderText();
       } else {
-        miss++;
-        missEl.textContent = miss;
+        if (
+          currentChunk.kana === "ん" &&
+          currentChunk.typed === "n" &&
+          chunkIndex + 1 < chunks.length
+        ) {
+          const nextChunk = chunks[chunkIndex + 1];
+          const nextChunkMatches = nextChunk.options.filter(opt => opt.startsWith(key));
+          if (nextChunkMatches.length > 0) {
+            chunkIndex++;
+            nextChunk.typed = key;
+            totalTyped++;
+            if (nextChunkMatches.includes(key)) {
+              chunkIndex++;
+              if (chunkIndex >= chunks.length) {
+                updateStats();
+                renderText();
+                endGameAndGrade(true);
+                return;
+              }
+            }
+            updateStats();
+            renderText();
+            return;
+          }
+        }
+
+        missCount++;
+        flashMiss();
+        updateStats();
       }
     });
   </script>
