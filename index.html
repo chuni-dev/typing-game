@@ -65,13 +65,14 @@
     }
     .sample-box {
       background: #181825;
-      padding: 20px 24px;
+      padding: 18px 22px;
       border-radius: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       border: 2px solid #45475a;
       /* 見本文章の選択・コピーを禁止 */
       user-select: none;
       -webkit-user-select: none;
+      box-sizing: border-box;
     }
     .box-label {
       display: flex;
@@ -84,21 +85,32 @@
     .no-copy-badge {
       color: #f38ba8;
     }
+    /* 問題文と解答欄で1行あたりの文字数・折り返し位置を完全に一致させる共通スタイル */
+    .aligned-text-area {
+      font-family: 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'Consolas', monospace;
+      font-size: 18px;
+      line-height: 1.85;
+      letter-spacing: 0;
+      word-break: break-all;
+      overflow-wrap: break-word;
+      box-sizing: border-box;
+      width: 100%;
+    }
     .scroll-pane {
       max-height: 220px;
-      overflow-y: auto;
-      padding-right: 8px;
-      font-size: 1.15rem;
-      line-height: 1.9;
-      word-break: break-all;
+      overflow-y: scroll;
+      padding: 0;
+      margin: 0;
       color: #cdd6f4;
     }
-    .scroll-pane::-webkit-scrollbar {
-      width: 6px;
+    .scroll-pane::-webkit-scrollbar,
+    #user-input::-webkit-scrollbar {
+      width: 8px;
     }
-    .scroll-pane::-webkit-scrollbar-thumb {
+    .scroll-pane::-webkit-scrollbar-thumb,
+    #user-input::-webkit-scrollbar-thumb {
       background: #45475a;
-      border-radius: 3px;
+      border-radius: 4px;
     }
     /* 採点後に見本側にも表示する正誤色 */
     .char-correct {
@@ -113,28 +125,32 @@
       color: #6c7086;
     }
     .input-box {
+      background: #181825;
+      padding: 18px 22px;
+      border-radius: 12px;
       margin-bottom: 18px;
+      border: 2px solid #89b4fa;
+      box-sizing: border-box;
+    }
+    .input-box:focus-within {
+      box-shadow: 0 0 0 3px rgba(137, 180, 250, 0.25);
     }
     #user-input {
-      width: 100%;
-      height: 140px;
-      background: #181825;
+      height: 165px;
+      overflow-y: scroll;
+      background: transparent;
       color: #cdd6f4;
-      border: 2px solid #89b4fa;
-      border-radius: 12px;
-      padding: 16px 20px;
-      font-size: 1.15rem;
-      line-height: 1.75;
-      font-family: 'Segoe UI', Meiryo, sans-serif;
-      box-sizing: border-box;
+      border: none;
+      padding: 0;
+      margin: 0;
       resize: none;
       outline: none;
-    }
-    #user-input:focus {
-      box-shadow: 0 0 0 3px rgba(137, 180, 250, 0.25);
+      display: block;
     }
     #user-input::placeholder {
       color: #6c7086;
+      font-size: 15px;
+      font-family: 'Segoe UI', Meiryo, sans-serif;
     }
     .stats {
       display: grid;
@@ -385,15 +401,19 @@
 
     <div class="sample-box" id="sample-box">
       <div class="box-label">
-        <span>見本文章（時間終了後に一括で正誤判定を行います）</span>
+        <span>問題文（時間終了後に一括で正誤判定を行います）</span>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
-      <div class="scroll-pane" id="sample-text"></div>
+      <div class="scroll-pane aligned-text-area" id="sample-text"></div>
     </div>
 
     <div class="input-box">
+      <div class="box-label">
+        <span>解答欄（問題文と1行の文字数が揃っています）</span>
+      </div>
       <textarea
         id="user-input"
+        class="aligned-text-area"
         placeholder="ここをクリックして日本語を打ち始めるとタイマーがスタートします（貼り付け・コピペは禁止されています）"
         spellcheck="false"
         autocomplete="off"
@@ -452,7 +472,7 @@
       </div>
 
       <div class="result-actions">
-        <button class="review-btn" onclick="closeResultForReview()">見本で全体の正誤を確認する</button>
+        <button class="review-btn" onclick="closeResultForReview()">問題文で全体の正誤を確認する</button>
         <button class="action-btn" onclick="closeResultAndRestart()">新しい長文で再挑戦</button>
       </div>
     </div>
@@ -590,198 +610,4 @@
       inputEl.value = "";
       inputEl.disabled = false;
       sampleEl.textContent = targetText;
-      sampleEl.scrollTop = 0;
-
-      docLengthInfoEl.textContent = `生成文字数：${targetText.length}文字`;
-      statusInfoEl.textContent = "状態：待機中（打ち始めるとタイマー開始）";
-      typedLengthEl.textContent = "0";
-
-      judgeStatusEl.textContent = "終了後に採点";
-      judgeStatusEl.className = "stat-value stat-hidden";
-      accuracyStatusEl.textContent = "終了後に算出";
-      accuracyStatusEl.className = "stat-value stat-hidden";
-      finishEarlyBtn.style.display = "none";
-    }
-
-    function regenerateAndReset() {
-      clearInterval(timer);
-      isPlaying = false;
-      timeLeft = duration;
-      timeEl.textContent = formatTime(timeLeft);
-      resultOverlay.style.display = "none";
-      prepareDocument();
-    }
-
-    function manualStart() {
-      if (isFinished) {
-        regenerateAndReset();
-      }
-      if (!isPlaying) {
-        startTimer();
-      }
-      inputEl.focus();
-    }
-
-    function startTimer() {
-      if (isPlaying || isFinished) return;
-      isPlaying = true;
-      statusInfoEl.textContent = "状態：計測中（正誤判定は終了後に一括表示）";
-      finishEarlyBtn.style.display = "inline-block";
-
-      clearInterval(timer);
-      timer = setInterval(() => {
-        timeLeft--;
-        timeEl.textContent = formatTime(timeLeft);
-        if (timeLeft <= 0) {
-          finishAndGrade();
-        }
-      }, 1000);
-    }
-
-    // 入力中の文字数カウントのみ更新（正誤は出さない）
-    inputEl.addEventListener("input", () => {
-      if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
-        startTimer();
-      }
-      const cleanLen = inputEl.value.replace(/\r?\n/g, "").length;
-      typedLengthEl.textContent = cleanLen;
-    });
-
-    // 時間終了時の一括自動採点システム
-    function finishAndGrade() {
-      isPlaying = false;
-      isFinished = true;
-      clearInterval(timer);
-      inputEl.disabled = true;
-      finishEarlyBtn.style.display = "none";
-      statusInfoEl.textContent = "状態：採点完了";
-
-      const userText = inputEl.value.replace(/\r?\n/g, "");
-      const compareLen = Math.min(userText.length, targetText.length);
-
-      let correct = 0;
-      let wrong = 0;
-      const missDetails = [];
-      let reviewHtml = "";
-
-      for (let i = 0; i < targetText.length; i++) {
-        const expectedChar = targetText[i];
-        const escapedExpected = escapeHtml(expectedChar);
-
-        if (i < userText.length) {
-          const actualChar = userText[i];
-          if (actualChar === expectedChar) {
-            correct++;
-            reviewHtml += `<span class="char-correct">${escapedExpected}</span>`;
-          } else {
-            wrong++;
-            reviewHtml += `<span class="char-wrong">${escapedExpected}</span>`;
-            missDetails.push({
-              pos: i + 1,
-              expected: expectedChar,
-              actual: actualChar
-            });
-          }
-        } else {
-          reviewHtml += `<span class="char-untyped">${escapedExpected}</span>`;
-        }
-      }
-
-      // 見本より長く余分に打ってしまった文字もミスとして記録
-      if (userText.length > targetText.length) {
-        for (let i = targetText.length; i < userText.length; i++) {
-          wrong++;
-          missDetails.push({
-            pos: i + 1,
-            expected: "(文字なし)",
-            actual: userText[i]
-          });
-        }
-      }
-
-      // 採点完了後、見本文章に全体の正誤色分けを反映
-      sampleEl.innerHTML = reviewHtml;
-
-      const elapsedSec = Math.max(1, duration - timeLeft);
-      const finalCpm = Math.round((correct / elapsedSec) * 60);
-      const totalTyped = correct + wrong;
-      const finalAcc = totalTyped > 0 ? (correct / totalTyped) * 100 : 0;
-      const roundedAcc = Math.round(finalAcc * 10) / 10;
-
-      // 下部ステータスバーにも結果を反映
-      judgeStatusEl.textContent = `正解 ${correct} / ミス ${wrong}`;
-      judgeStatusEl.className = "stat-value";
-      accuracyStatusEl.textContent = `${roundedAcc}%`;
-      accuracyStatusEl.className = "stat-value";
-
-      // 総合スコア計算
-      const accuracyMultiplier = Math.pow(finalAcc / 100, 2);
-      const rawScore = Math.round(finalCpm * accuracyMultiplier * 15 + correct * 2);
-
-      let rank = "D";
-      if (rawScore >= 2400 && roundedAcc >= 95) {
-        rank = "S";
-      } else if (rawScore >= 1600 && roundedAcc >= 90) {
-        rank = "A";
-      } else if (rawScore >= 1000) {
-        rank = "B";
-      } else if (rawScore >= 500) {
-        rank = "C";
-      }
-
-      const rankEl = document.getElementById("res-rank");
-      rankEl.textContent = rank;
-      rankEl.className = `rank-badge rank-${rank}`;
-
-      document.getElementById("res-score").textContent = rawScore.toLocaleString();
-      document.getElementById("res-correct").textContent = `${correct} / ${targetText.length} 文字`;
-      document.getElementById("res-cpm").textContent = `${finalCpm} 文字/分`;
-      document.getElementById("res-acc").textContent = `${roundedAcc} %`;
-      document.getElementById("res-wrong").textContent = `${wrong} 文字`;
-      document.getElementById("res-total").textContent = `${totalTyped} 文字`;
-      document.getElementById("res-time").textContent = `${Math.round(duration / 60)} 分`;
-
-      // ミスした文字のまとめリストを生成
-      const missListEl = document.getElementById("miss-list");
-      const missSummaryCountEl = document.getElementById("miss-summary-count");
-      missSummaryCountEl.textContent = `${missDetails.length}件`;
-
-      if (missDetails.length === 0) {
-        if (totalTyped === 0) {
-          missListEl.innerHTML = `<div class="no-miss-msg">入力された文字がありませんでした。</div>`;
-        } else {
-          missListEl.innerHTML = `<div class="no-miss-msg">ミスは0文字です！完璧な入力でした！</div>`;
-        }
-      } else {
-        missListEl.innerHTML = missDetails.map(m => {
-          const exp = escapeHtml(m.expected);
-          const act = escapeHtml(m.actual === " " ? "スペース" : m.actual);
-          return `
-            <div class="miss-chip">
-              <span class="miss-pos">${m.pos}文字目</span>
-              <span class="miss-expected">${exp}</span>
-              <span>→</span>
-              <span class="miss-actual">${act}</span>
-            </div>
-          `;
-        }).join("");
-      }
-
-      resultOverlay.style.display = "flex";
-    }
-
-    function closeResultForReview() {
-      resultOverlay.style.display = "none";
-    }
-
-    function closeResultAndRestart() {
-      resultOverlay.style.display = "none";
-      regenerateAndReset();
-      inputEl.focus();
-    }
-
-    // 初期表示時に1500文字を生成
-    prepareDocument();
-  </script>
-</body>
-</html>
+      sample
