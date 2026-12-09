@@ -504,7 +504,7 @@
 
     <div class="sample-box" id="sample-box">
       <div class="box-label">
-        <span>問題文（時間終了後に打ったところまでを一括で正誤判定します）</span>
+        <span>問題文（改行時に1行先まで自動で先行表示されます）</span>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
       <div class="aligned-text-area" id="sample-text">現代の情報社会において、キーボードを用いた正確な文字入力はあらゆる作業の基礎となる重要なスキルです。</div>
@@ -807,6 +807,29 @@
       }, 1000);
     }
 
+    /**
+     * 問題文のスクロール位置を同期する
+     * - 入力中は、解答欄のスクロール量＋「1行分（約33.3px）」先回りして問題文を表示する
+     *   （改行して下の行に移るタイミングでも常に1行先の問題が見える）
+     * - 採点終了後のレビュー時は、同じ位置で並べて確認できるようぴったり同期する
+     */
+    function syncSampleScroll() {
+      if (isFinished) {
+        sampleEl.scrollTop = inputEl.scrollTop;
+        return;
+      }
+
+      const lineHeightPx = 18 * 1.85; // 33.3px（1行の高さ）
+      // 解答欄の実際のコンテンツ高さ（最後の行の位置）を計算
+      const inputContentHeight = inputEl.scrollHeight;
+      const boxHeight = inputEl.clientHeight; // 185px
+
+      // 現在打っている行がボックスの下端付近（4行目〜5行目以降）に達したら、
+      // 問題文側を最大1行分（lineHeightPx）多く下にスクロールして次の行を先見せする
+      const lookahead = inputContentHeight > boxHeight - lineHeightPx ? lineHeightPx : 0;
+      sampleEl.scrollTop = inputEl.scrollTop + lookahead;
+    }
+
     inputEl.addEventListener("input", () => {
       if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
         startTimer();
@@ -814,19 +837,13 @@
       const cleanLen = inputEl.value.replace(/\r?\n/g, "").length;
       typedLengthEl.textContent = cleanLen;
 
-      sampleEl.scrollTop = inputEl.scrollTop;
+      syncSampleScroll();
     });
 
     inputEl.addEventListener("scroll", () => {
-      sampleEl.scrollTop = inputEl.scrollTop;
+      syncSampleScroll();
     });
 
-    /**
-     * 打ったところまでを判定に使う差分採点アルゴリズム
-     * - ユーザーが入力した文字数（＋脱字分のわずかな調整）までを照合対象とし、
-     *   未入力の後ろの文章は一切ミスにしない。
-     * - 入力途中で1文字抜けたり余分に打ったりしても、後ろの文字が連鎖ミスにならない。
-     */
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
@@ -842,12 +859,10 @@
         };
       }
 
-      // 入力文字数 m に応じた問題文側の探索上限（途中の脱字数分だけ少し余裕を持たせる）
       const searchLimit = Math.min(targetStr.length, m + Math.max(5, Math.ceil(m * 0.08)));
       const subTarget = targetStr.slice(0, searchLimit);
       const n = subTarget.length;
 
-      // DPテーブル（一致文字数が最大になる対応を探索）
       const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
       for (let i = 1; i <= n; i++) {
         const tc = subTarget[i - 1];
@@ -862,8 +877,6 @@
         }
       }
 
-      // ユーザーが打った最後の文字 userStr[m - 1] が問題文のどこ（endTargetLen）まで到達したかを特定
-      // 一致数が最大となる最小の i を選ぶことで、未入力の余白を一切巻き込まない
       let bestScore = -1;
       let endTargetLen = Math.min(n, m);
       for (let i = 1; i <= n; i++) {
@@ -873,7 +886,6 @@
         }
       }
 
-      // 到達地点 endTargetLen と 入力末尾 m の間だけでバックトラックを実行
       let i = endTargetLen;
       let j = m;
       const ops = [];
@@ -915,7 +927,6 @@
           }
 
           const pairCount = Math.min(dels.length, ins.length);
-          // 1. 置換（別の文字に打ち間違えたケース）
           for (let p = 0; p < pairCount; p++) {
             const tIdx = dels[p].tIdx;
             const uIdx = ins[p].uIdx;
@@ -928,7 +939,6 @@
               kind: "replace"
             });
           }
-          // 2. 抜け（途中の脱字）
           for (let p = pairCount; p < dels.length; p++) {
             const tIdx = dels[p].tIdx;
             targetStatus[tIdx] = "wrong";
@@ -940,7 +950,6 @@
               kind: "missing"
             });
           }
-          // 3. 余分（余計に打った文字）
           for (let p = pairCount; p < ins.length; p++) {
             const approxPos = Math.min(targetStr.length, ins[p].tIdx + 1);
             wrong++;
@@ -981,6 +990,7 @@
       const { correct, wrong, missDetails, reviewHtml } = evaluateTypedRange(targetText, userText);
 
       sampleEl.innerHTML = reviewHtml;
+      syncSampleScroll();
 
       const penaltyPerMiss = gameMode === "tournament" ? 10 : 1;
       const penaltyChars = wrong * penaltyPerMiss;
