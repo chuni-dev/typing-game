@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>1500文字 日本語長文タイピング検定（一括自動採点・コピペ禁止）</title>
+  <title>日本語長文タイピング検定（1級〜3級・通常／大会モード対応）</title>
   <style>
     body {
       font-family: 'Segoe UI', Meiryo, sans-serif;
@@ -20,18 +20,18 @@
     }
     .container {
       background: #313244;
-      padding: 28px 36px;
+      padding: 26px 34px;
       border-radius: 16px;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
       width: 100%;
-      max-width: 940px;
+      max-width: 960px;
       box-sizing: border-box;
     }
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
       gap: 10px;
     }
@@ -40,20 +40,52 @@
       margin: 0;
       color: #89b4fa;
     }
-    .time-selector button {
-      background: #45475a;
+    .settings-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #181825;
+      padding: 10px 16px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .setting-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .setting-label {
+      font-size: 0.8rem;
+      color: #a6adc8;
+      margin-right: 4px;
+      font-weight: bold;
+    }
+    .selector-btn {
+      background: #313244;
       color: #cdd6f4;
-      border: none;
-      padding: 7px 15px;
+      border: 1px solid #45475a;
+      padding: 6px 12px;
       border-radius: 6px;
       cursor: pointer;
-      font-size: 0.9rem;
-      margin-left: 6px;
+      font-size: 0.85rem;
       transition: 0.15s;
     }
-    .time-selector button.active {
+    .selector-btn:hover {
+      background: #45475a;
+    }
+    .selector-btn.active {
       background: #89b4fa;
       color: #1e1e2e;
+      border-color: #89b4fa;
+      font-weight: bold;
+    }
+    .selector-btn.tournament-active {
+      background: #f38ba8;
+      color: #1e1e2e;
+      border-color: #f38ba8;
       font-weight: bold;
     }
     .doc-info {
@@ -62,6 +94,16 @@
       font-size: 0.85rem;
       color: #a6adc8;
       margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-badge-normal {
+      color: #a6e3a1;
+      font-weight: bold;
+    }
+    .mode-badge-tournament {
+      color: #f38ba8;
+      font-weight: bold;
     }
     .sample-box {
       background: #181825;
@@ -112,7 +154,6 @@
       background: #45475a;
       border-radius: 4px;
     }
-    /* 採点後に見本側にも表示する正誤色 */
     .char-correct {
       color: #a6e3a1;
     }
@@ -128,12 +169,18 @@
       background: #181825;
       padding: 18px 22px;
       border-radius: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       border: 2px solid #89b4fa;
       box-sizing: border-box;
     }
+    .input-box.tournament-border {
+      border-color: #f38ba8;
+    }
     .input-box:focus-within {
       box-shadow: 0 0 0 3px rgba(137, 180, 250, 0.25);
+    }
+    .input-box.tournament-border:focus-within {
+      box-shadow: 0 0 0 3px rgba(243, 139, 168, 0.25);
     }
     #user-input {
       height: 185px;
@@ -167,7 +214,7 @@
       margin-bottom: 4px;
     }
     .stat-value {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: bold;
       color: #f9e2af;
     }
@@ -217,7 +264,7 @@
       margin-top: 4px;
     }
     .hint {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: #a6adc8;
       width: 100%;
       margin-top: 4px;
@@ -235,30 +282,49 @@
     }
     .result-card {
       background: #313244;
-      padding: 28px 36px;
+      padding: 26px 34px;
       border-radius: 18px;
-      max-width: 640px;
+      max-width: 660px;
       width: 100%;
-      max-height: 90vh;
+      max-height: 92vh;
       overflow-y: auto;
       text-align: center;
       box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
       border: 1px solid #45475a;
     }
-    .result-title {
-      font-size: 1.45rem;
+    .result-header-tags {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .res-tag {
+      font-size: 0.8rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #181825;
       color: #89b4fa;
-      margin: 0 0 10px;
+      border: 1px solid #45475a;
+      font-weight: bold;
+    }
+    .res-tag.tournament {
+      color: #f38ba8;
+      border-color: #f38ba8;
+    }
+    .result-title {
+      font-size: 1.4rem;
+      color: #89b4fa;
+      margin: 0 0 8px;
     }
     .rank-badge {
       display: inline-block;
-      font-size: 2.8rem;
+      font-size: 2.7rem;
       font-weight: 900;
-      width: 76px;
-      height: 76px;
-      line-height: 76px;
+      width: 74px;
+      height: 74px;
+      line-height: 74px;
       border-radius: 50%;
-      margin: 4px 0 12px;
+      margin: 4px 0 10px;
       background: #181825;
       border: 3px solid #f9e2af;
     }
@@ -268,14 +334,25 @@
     .rank-C { color: #fab387; border-color: #fab387; }
     .rank-D { color: #f38ba8; border-color: #f38ba8; }
     .score-display {
-      font-size: 1.55rem;
+      font-size: 1.5rem;
       font-weight: bold;
       color: #cdd6f4;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
     .score-display span {
       color: #a6e3a1;
-      font-size: 2rem;
+      font-size: 1.95rem;
+    }
+    .penalty-banner {
+      display: none;
+      background: rgba(243, 139, 168, 0.15);
+      border: 1px solid #f38ba8;
+      color: #f38ba8;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: bold;
+      margin-bottom: 14px;
     }
     .result-grid {
       display: grid;
@@ -292,22 +369,24 @@
       justify-content: space-between;
       padding: 4px 4px;
       border-bottom: 1px solid #313244;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     .result-item strong {
       color: #f9e2af;
     }
-    /* ミスした文字まとめセクション */
+    .result-item strong.penalty-text {
+      color: #f38ba8;
+    }
     .miss-summary-box {
       background: #181825;
       border-radius: 12px;
       padding: 14px 18px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
       text-align: left;
       border: 1px solid #45475a;
     }
     .miss-summary-title {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: bold;
       color: #f38ba8;
       margin-bottom: 10px;
@@ -315,7 +394,7 @@
       justify-content: space-between;
     }
     .miss-list {
-      max-height: 165px;
+      max-height: 155px;
       overflow-y: auto;
       display: flex;
       flex-wrap: wrap;
@@ -325,15 +404,15 @@
       background: #313244;
       border: 1px solid #f38ba8;
       border-radius: 8px;
-      padding: 6px 10px;
-      font-size: 0.85rem;
+      padding: 5px 10px;
+      font-size: 0.84rem;
       display: inline-flex;
       align-items: center;
       gap: 6px;
     }
     .miss-pos {
       color: #a6adc8;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
     }
     .miss-expected {
       color: #a6e3a1;
@@ -346,7 +425,7 @@
     }
     .no-miss-msg {
       color: #a6e3a1;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     .result-actions {
       display: flex;
@@ -385,17 +464,36 @@
 <body>
   <div class="container">
     <div class="header">
-      <h1>1500文字 日本語長文タイピング検定</h1>
-      <div class="time-selector" id="time-selector">
-        <button class="active" onclick="setDuration(60, this)">1分</button>
-        <button onclick="setDuration(180, this)">3分</button>
-        <button onclick="setDuration(300, this)">5分</button>
-        <button onclick="setDuration(600, this)">10分</button>
+      <h1>日本語長文タイピング検定</h1>
+    </div>
+
+    <!-- 級・モード・制限時間の切り替えバー -->
+    <div class="settings-bar">
+      <div class="setting-group" id="grade-selector">
+        <span class="setting-label">級：</span>
+        <button class="selector-btn" onclick="setGrade(1, 2000, this)">1級 (2000文字)</button>
+        <button class="selector-btn active" onclick="setGrade(2, 1500, this)">2級 (1500文字)</button>
+        <button class="selector-btn" onclick="setGrade(3, 1000, this)">3級 (1000文字)</button>
+      </div>
+
+      <div class="setting-group" id="mode-selector">
+        <span class="setting-label">モード：</span>
+        <button class="selector-btn active" id="btn-mode-normal" onclick="setMode('normal')">通常モード</button>
+        <button class="selector-btn" id="btn-mode-tournament" onclick="setMode('tournament')">大会モード (1ミス -10文字)</button>
+      </div>
+
+      <div class="setting-group" id="time-selector">
+        <span class="setting-label">時間：</span>
+        <button class="selector-btn active" onclick="setDuration(60, this)">1分</button>
+        <button class="selector-btn" onclick="setDuration(180, this)">3分</button>
+        <button class="selector-btn" onclick="setDuration(300, this)">5分</button>
+        <button class="selector-btn" onclick="setDuration(600, this)">10分</button>
       </div>
     </div>
 
     <div class="doc-info">
-      <span id="doc-length-info">生成文字数：準備中</span>
+      <span id="doc-length-info">2級 / 生成文字数：1500文字</span>
+      <span id="mode-info" class="mode-badge-normal">【通常モード】ミス減点なし</span>
       <span id="status-info">状態：待機中（打ち始めるとタイマー開始）</span>
     </div>
 
@@ -404,10 +502,10 @@
         <span>問題文（時間終了後に一括で正誤判定を行います）</span>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
-      <div class="aligned-text-area" id="sample-text"></div>
+      <div class="aligned-text-area" id="sample-text">現代の情報社会において、キーボードを用いた正確な文字入力はあらゆる作業の基礎となる重要なスキルです。</div>
     </div>
 
-    <div class="input-box">
+    <div class="input-box" id="input-box">
       <div class="box-label">
         <span>解答欄（問題文と1行の文字数・行数が揃っています）</span>
       </div>
@@ -434,32 +532,41 @@
         <div class="stat-value stat-hidden" id="judge-status">終了後に採点</div>
       </div>
       <div>
-        <div class="stat-label">正確率</div>
+        <div class="stat-label">有効文字数 / 正確率</div>
         <div class="stat-value stat-hidden" id="accuracy-status">終了後に算出</div>
       </div>
     </div>
 
     <div class="controls">
       <button class="main-btn" onclick="manualStart()">スタート（入力欄にフォーカス）</button>
-      <button class="sub-btn" onclick="regenerateAndReset()">別の1500文字文章を生成</button>
+      <button class="sub-btn" onclick="regenerateAndReset()">別の問題文を生成</button>
       <button class="sub-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
-      <div class="hint">※制限時間が終了すると自動で一括採点され、ミスした文字がまとめて表示されます</div>
+      <div class="hint" id="mode-hint">※制限時間が終了すると自動で一括採点され、ミスした文字がまとめて表示されます</div>
     </div>
   </div>
 
   <!-- 一括自動採点結果画面 -->
   <div class="result-overlay" id="result-overlay">
     <div class="result-card">
+      <div class="result-header-tags">
+        <span class="res-tag" id="res-grade-tag">2級</span>
+        <span class="res-tag" id="res-mode-tag">通常モード</span>
+      </div>
       <h2 class="result-title">一括自動採点結果</h2>
       <div class="rank-badge" id="res-rank">A</div>
       <div class="score-display">総合スコア：<span id="res-score">0</span> 点</div>
+
+      <div class="penalty-banner" id="res-penalty-banner">
+        大会モードペナルティ：ミス 0文字 × 10文字 ＝ -0文字 減点
+      </div>
+
       <div class="result-grid">
-        <div class="result-item"><span>正解文字数</span><strong id="res-correct">0 / 1500 文字</strong></div>
-        <div class="result-item"><span>平均速度</span><strong id="res-cpm">0 文字/分</strong></div>
+        <div class="result-item"><span>有効文字数</span><strong id="res-effective">0 文字</strong></div>
+        <div class="result-item"><span>純粋な正解文字数</span><strong id="res-correct">0 / 1500 文字</strong></div>
+        <div class="result-item"><span>ミス文字数</span><strong id="res-wrong" class="penalty-text">0 文字</strong></div>
         <div class="result-item"><span>正確率</span><strong id="res-acc">100 %</strong></div>
-        <div class="result-item"><span>ミス文字数</span><strong id="res-wrong">0 文字</strong></div>
-        <div class="result-item"><span>総入力文字数</span><strong id="res-total">0 文字</strong></div>
+        <div class="result-item"><span>有効速度</span><strong id="res-cpm">0 文字/分</strong></div>
         <div class="result-item"><span>設定時間</span><strong id="res-time">1 分</strong></div>
       </div>
 
@@ -473,7 +580,7 @@
 
       <div class="result-actions">
         <button class="review-btn" onclick="closeResultForReview()">問題文で全体の正誤を確認する</button>
-        <button class="action-btn" onclick="closeResultAndRestart()">新しい長文で再挑戦</button>
+        <button class="action-btn" onclick="closeResultAndRestart()">新しい問題文で再挑戦</button>
       </div>
     </div>
   </div>
@@ -507,13 +614,16 @@
       "ネットワークセキュリティの基本は、パスワードの適切な管理やソフトウェアの最新化など、日常的な対策を怠らないことにあります。",
       "科学技術の発展は私たちの生活を豊かにしましたが、それと同時にエネルギー問題や環境保全といった地球規模の課題への取り組みも急務となっています。",
       "音楽や絵画などの芸術に触れる時間は、日常の忙しさから心を解放し、豊かな感受性や創造力を育む大切なひとときになります。",
-      "分からない言葉や概念に出会ったとき、すぐに調べて自分の言葉で説明できるようにしておくと、知識がしっかりと定着します。"
+      "分からない言葉や概念に出会ったとき、すぐに調べて自分の言葉で説明できるようにしておくと、知識がしっかりと定着します。",
+      "情報システムを安全に運用するためには、技術的な対策だけでなく利用者一人ひとりのセキュリティ意識を高める教育も欠かせません。",
+      "地域の歴史や文化を知ることは、自分たちが暮らす街への愛着を深め、次世代へと大切な財産を引き継ぐきっかけになります。"
     ];
 
-    function generate1500CharDocument() {
-      const targetLength = 1500;
+    function generateDocumentByLength(targetLength) {
       let fullText = "";
       let lastIdx = -1;
+      const maxLimit = targetLength + 60;
+      const minLimit = targetLength - 40;
 
       while (fullText.length < targetLength) {
         let idx;
@@ -523,7 +633,7 @@
         lastIdx = idx;
 
         const sentence = SENTENCE_POOL[idx];
-        if (fullText.length + sentence.length > 1560 && fullText.length >= 1450) {
+        if (fullText.length + sentence.length > maxLimit && fullText.length >= minLimit) {
           break;
         }
         fullText += sentence;
@@ -531,6 +641,9 @@
       return fullText;
     }
 
+    let currentGrade = 2;
+    let targetCharCount = 1500;
+    let gameMode = "normal"; // "normal" または "tournament"
     let duration = 60;
     let timeLeft = 60;
     let targetText = "";
@@ -541,9 +654,11 @@
 
     const sampleBoxEl = document.getElementById("sample-box");
     const sampleEl = document.getElementById("sample-text");
+    const inputBoxEl = document.getElementById("input-box");
     const inputEl = document.getElementById("user-input");
     const timeEl = document.getElementById("time");
     const docLengthInfoEl = document.getElementById("doc-length-info");
+    const modeInfoEl = document.getElementById("mode-info");
     const statusInfoEl = document.getElementById("status-info");
     const typedLengthEl = document.getElementById("typed-length");
     const judgeStatusEl = document.getElementById("judge-status");
@@ -587,12 +702,42 @@
       return `${m}:${s}`;
     }
 
+    function setGrade(grade, charCount, btn) {
+      if (isPlaying) return;
+      currentGrade = grade;
+      targetCharCount = charCount;
+      document.querySelectorAll("#grade-selector .selector-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      regenerateAndReset();
+    }
+
+    function setMode(mode) {
+      if (isPlaying) return;
+      gameMode = mode;
+      const normalBtn = document.getElementById("btn-mode-normal");
+      const tourneyBtn = document.getElementById("btn-mode-tournament");
+
+      if (mode === "normal") {
+        normalBtn.classList.add("active");
+        tourneyBtn.classList.remove("tournament-active");
+        modeInfoEl.textContent = "【通常モード】ミス減点なし";
+        modeInfoEl.className = "mode-badge-normal";
+        inputBoxEl.classList.remove("tournament-border");
+      } else {
+        normalBtn.classList.remove("active");
+        tourneyBtn.classList.add("tournament-active");
+        modeInfoEl.textContent = "【大会モード】1ミスにつき -10文字 減点";
+        modeInfoEl.className = "mode-badge-tournament";
+        inputBoxEl.classList.add("tournament-border");
+      }
+    }
+
     function setDuration(sec, btn) {
       if (isPlaying) return;
       duration = sec;
       timeLeft = sec;
       timeEl.textContent = formatTime(timeLeft);
-      document.querySelectorAll(".time-selector button").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll("#time-selector .selector-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
     }
 
@@ -604,14 +749,14 @@
     }
 
     function prepareDocument() {
-      targetText = generate1500CharDocument();
+      targetText = generateDocumentByLength(targetCharCount);
       isFinished = false;
       inputEl.value = "";
       inputEl.disabled = false;
       sampleEl.textContent = targetText;
       sampleEl.scrollTop = 0;
 
-      docLengthInfoEl.textContent = `生成文字数：${targetText.length}文字`;
+      docLengthInfoEl.textContent = `${currentGrade}級 / 生成文字数：${targetText.length}文字`;
       statusInfoEl.textContent = "状態：待機中（打ち始めるとタイマー開始）";
       typedLengthEl.textContent = "0";
 
@@ -722,19 +867,24 @@
 
       sampleEl.innerHTML = reviewHtml;
 
+      // 大会モードは1ミスにつき10文字分マイナス（最低0文字）
+      const penaltyChars = gameMode === "tournament" ? wrong * 10 : 0;
+      const effectiveChars = Math.max(0, correct - penaltyChars);
+
       const elapsedSec = Math.max(1, duration - timeLeft);
-      const finalCpm = Math.round((correct / elapsedSec) * 60);
+      const effectiveCpm = Math.round((effectiveChars / elapsedSec) * 60);
       const totalTyped = correct + wrong;
       const finalAcc = totalTyped > 0 ? (correct / totalTyped) * 100 : 0;
       const roundedAcc = Math.round(finalAcc * 10) / 10;
 
       judgeStatusEl.textContent = `正解 ${correct} / ミス ${wrong}`;
       judgeStatusEl.className = "stat-value";
-      accuracyStatusEl.textContent = `${roundedAcc}%`;
+      accuracyStatusEl.textContent = `${effectiveChars}文字 / ${roundedAcc}%`;
       accuracyStatusEl.className = "stat-value";
 
+      // 総合スコア計算（有効文字数ベース）
       const accuracyMultiplier = Math.pow(finalAcc / 100, 2);
-      const rawScore = Math.round(finalCpm * accuracyMultiplier * 15 + correct * 2);
+      const rawScore = Math.round(effectiveCpm * accuracyMultiplier * 15 + effectiveChars * 2);
 
       let rank = "D";
       if (rawScore >= 2400 && roundedAcc >= 95) {
@@ -747,16 +897,31 @@
         rank = "C";
       }
 
+      document.getElementById("res-grade-tag").textContent = `${currentGrade}級 (${targetText.length}文字)`;
+      const modeTagEl = document.getElementById("res-mode-tag");
+      const penaltyBannerEl = document.getElementById("res-penalty-banner");
+
+      if (gameMode === "tournament") {
+        modeTagEl.textContent = "大会モード (1ミス -10文字)";
+        modeTagEl.className = "res-tag tournament";
+        penaltyBannerEl.style.display = "block";
+        penaltyBannerEl.textContent = `大会モード減点：ミス ${wrong}文字 × 10文字 ＝ -${penaltyChars}文字 マイナス`;
+      } else {
+        modeTagEl.textContent = "通常モード";
+        modeTagEl.className = "res-tag";
+        penaltyBannerEl.style.display = "none";
+      }
+
       const rankEl = document.getElementById("res-rank");
       rankEl.textContent = rank;
       rankEl.className = `rank-badge rank-${rank}`;
 
       document.getElementById("res-score").textContent = rawScore.toLocaleString();
+      document.getElementById("res-effective").textContent = `${effectiveChars} 文字`;
       document.getElementById("res-correct").textContent = `${correct} / ${targetText.length} 文字`;
-      document.getElementById("res-cpm").textContent = `${finalCpm} 文字/分`;
+      document.getElementById("res-wrong").textContent = gameMode === "tournament" ? `${wrong} 文字 (-${penaltyChars})` : `${wrong} 文字`;
       document.getElementById("res-acc").textContent = `${roundedAcc} %`;
-      document.getElementById("res-wrong").textContent = `${wrong} 文字`;
-      document.getElementById("res-total").textContent = `${totalTyped} 文字`;
+      document.getElementById("res-cpm").textContent = `${effectiveCpm} 文字/分`;
       document.getElementById("res-time").textContent = `${Math.round(duration / 60)} 分`;
 
       const missListEl = document.getElementById("miss-list");
@@ -797,9 +962,7 @@
       inputEl.focus();
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      prepareDocument();
-    });
+    prepareDocument();
   </script>
 </body>
 </html>
