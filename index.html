@@ -622,7 +622,6 @@
   </div>
 
   <script>
-    // 外部の articles.json から問題リストを格納する配列
     let LONG_ARTICLES = [];
 
     let currentStoryIndex = 0;
@@ -655,7 +654,6 @@
     const warningToastEl = document.getElementById("warning-toast");
     const resultOverlay = document.getElementById("result-overlay");
 
-    // 外部JSON（articles.json）を読み込む
     async function loadArticlesData() {
       try {
         const response = await fetch("./articles.json");
@@ -713,12 +711,15 @@
       });
     });
 
+    // Windows IMEの変換状態を正確に管理
     inputEl.addEventListener("compositionstart", () => {
       isComposing = true;
     });
 
     inputEl.addEventListener("compositionend", () => {
       isComposing = false;
+      updateTypedCount();
+      syncSampleScroll();
     });
 
     inputEl.addEventListener("keydown", (e) => {
@@ -728,7 +729,13 @@
         return;
       }
 
-      if (e.key === " " && !isComposing && !e.isComposing && e.keyCode !== 229) {
+      // Windows IME変換中（e.isComposing または keyCode === 229）はスペースキーに一切干渉しない
+      if (e.isComposing || isComposing || e.keyCode === 229) {
+        return;
+      }
+
+      // 半角入力モード（英数モード）でスペースキーが押された場合のみ全角スペースを挿入
+      if (e.key === " " || e.code === "Space") {
         const pos = inputEl.selectionStart;
         const val = inputEl.value;
         if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === " " || val[pos - 1] === " ") {
@@ -813,10 +820,10 @@
       return isTargetSpace && isUserSpace;
     }
 
+    // 修正点1: Windows IMEの「一」誤変換を起こさないよう、安全に改行と半角スペースのみ正規化
     function normalizeUserInput(rawText) {
       let text = rawText.replace(/\r\n/g, "\n");
-      text = text.replace(/(^|\n) {2}/g, "$1 ");
-      text = text.replace(/(^|\n)[一ー](?=[^\s\n一ー])/g, "$1 ");
+      text = text.replace(/(^|\n) +/g, (match, p1) => p1 + " ");
       return text;
     }
 
@@ -824,14 +831,28 @@
       return escapeHtml(text);
     }
 
+    // 修正点3: どの問題を選んでも必ず指定された文字数（2000文字/1500文字/1000文字）が確保されるように構築
+    function buildExactTargetText(article, desiredLength) {
+      const baseText = article.paragraphs.join("\n");
+      if (!baseText) return "";
+
+      let combined = baseText;
+      while (combined.length < desiredLength + 20) {
+        combined += "\n" + baseText;
+      }
+
+      let sliced = combined.slice(0, desiredLength);
+      // 末尾が改行になった場合は、1文字分次の文字を補ってぴったり desiredLength 文字にする
+      if (sliced.endsWith("\n")) {
+        sliced = sliced.slice(0, -1) + combined[desiredLength];
+      }
+      return sliced;
+    }
+
     function prepareDocument() {
       if (LONG_ARTICLES.length === 0) return;
       const article = LONG_ARTICLES[currentStoryIndex];
-      const fullWithNewlines = article.paragraphs.join("\n");
-      targetText = fullWithNewlines.slice(0, targetCharCount);
-      if (targetText.endsWith("\n")) {
-        targetText = targetText.slice(0, -1);
-      }
+      targetText = buildExactTargetText(article, targetCharCount);
 
       isFinished = false;
       isComposing = false;
@@ -928,13 +949,16 @@
       sampleEl.scrollTop = inputEl.scrollTop + lookahead;
     }
 
+    function updateTypedCount() {
+      const normalizedVal = normalizeUserInput(inputEl.value);
+      typedLengthEl.textContent = normalizedVal.length;
+    }
+
     inputEl.addEventListener("input", () => {
       if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
         startTimer();
       }
-      const normalizedVal = normalizeUserInput(inputEl.value);
-      typedLengthEl.textContent = normalizedVal.length;
-
+      updateTypedCount();
       syncSampleScroll();
     });
 
@@ -942,6 +966,7 @@
       syncSampleScroll();
     });
 
+    // 修正点2: 実際に入力した範囲を超えて先の未入力部分まで「抜けミス」と判定しないよう修正
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
@@ -962,29 +987,43 @@
         };
       }
 
-      const searchLimit = Math.min(targetStr.length, m + Math.max(5, Math.ceil(m * 0.08)));
+      // 探索範囲を「入力文字数 + 最大5文字の余裕」に厳密制限し、未入力の未来の文章と誤照合しないようにする
+      const maxAllowance = Math.min(5, Math.ceil(m * 0.03));
+      const searchLimit = Math.min(targetStr.length, m + maxAllowance);
       const subTarget = targetStr.slice(0, searchLimit);
       const n = subTarget.length;
 
-      const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      // 一致には高い重み(4)、文字置換ミスには適度なペナルティ(-2)、削除/挿入には強いペナルティ(-3)を与えて
+      // 遠い位置の文字と無理やり一致させて間を全部「抜け」にする現象を防ぐ
+      const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
+      for (let i = 1; i <= n; i++) dp[i][0] = -3 * i;
+      for (let j = 1; j <= m; j++) dp[0][j] = -3 * j;
+
       for (let i = 1; i <= n; i++) {
         const tc = subTarget[i - 1];
         const rowPrev = dp[i - 1];
         const rowCurr = dp[i];
         for (let j = 1; j <= m; j++) {
-          if (isSameChar(tc, userStr[j - 1])) {
-            rowCurr[j] = rowPrev[j - 1] + 1;
-          } else {
-            rowCurr[j] = rowPrev[j] >= rowCurr[j - 1] ? rowPrev[j] : rowCurr[j - 1];
-          }
+          const diag = rowPrev[j - 1] + (isSameChar(tc, userStr[j - 1]) ? 4 : -2);
+          const del = rowPrev[j] - 3;
+          const ins = rowCurr[j - 1] - 3;
+          let best = diag;
+          if (del > best) best = del;
+          if (ins > best) best = ins;
+          rowCurr[j] = best;
         }
       }
 
-      let bestScore = -1;
+      // 終端は入力文字数 m 付近（m - maxAllowance 〜 searchLimit）から最もスコアが高い位置を選ぶ
+      let bestScore = -99999999;
       let endTargetLen = Math.min(n, m);
-      for (let i = 1; i <= n; i++) {
-        if (dp[i][m] > bestScore) {
-          bestScore = dp[i][m];
+      const minEnd = Math.max(1, Math.min(n, m - maxAllowance));
+      for (let i = minEnd; i <= n; i++) {
+        // 入力文字数 m と同じ長さの終端をわずかに優先
+        const lengthBias = -Math.abs(i - m);
+        const total = dp[i][m] + lengthBias;
+        if (total > bestScore) {
+          bestScore = total;
           endTargetLen = i;
         }
       }
@@ -994,16 +1033,21 @@
       const ops = [];
 
       while (i > 0 || j > 0) {
-        if (i > 0 && j > 0 && isSameChar(subTarget[i - 1], userStr[j - 1])) {
-          ops.push({ type: "match", tIdx: i - 1, uIdx: j - 1 });
-          i--;
-          j--;
-        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
-          ops.push({ type: "ins", tIdx: i, uIdx: j - 1 });
-          j--;
-        } else {
+        if (i > 0 && j > 0) {
+          const stepScore = isSameChar(subTarget[i - 1], userStr[j - 1]) ? 4 : -2;
+          if (dp[i][j] === dp[i - 1][j - 1] + stepScore) {
+            ops.push({ type: stepScore > 0 ? "match" : "replace", tIdx: i - 1, uIdx: j - 1 });
+            i--;
+            j--;
+            continue;
+          }
+        }
+        if (i > 0 && dp[i][j] === dp[i - 1][j] - 3) {
           ops.push({ type: "del", tIdx: i - 1, uIdx: j });
           i--;
+        } else {
+          ops.push({ type: "ins", tIdx: i, uIdx: j - 1 });
+          j--;
         }
       }
       ops.reverse();
@@ -1013,56 +1057,38 @@
       let wrong = 0;
       const missDetails = [];
 
-      let k = 0;
-      while (k < ops.length) {
+      for (let k = 0; k < ops.length; k++) {
         const op = ops[k];
         if (op.type === "match") {
           targetStatus[op.tIdx] = "correct";
           correct++;
-          k++;
-        } else {
-          const dels = [];
-          const ins = [];
-          while (k < ops.length && ops[k].type !== "match") {
-            if (ops[k].type === "del") dels.push(ops[k]);
-            if (ops[k].type === "ins") ins.push(ops[k]);
-            k++;
-          }
-
-          const pairCount = Math.min(dels.length, ins.length);
-          for (let p = 0; p < pairCount; p++) {
-            const tIdx = dels[p].tIdx;
-            const uIdx = ins[p].uIdx;
-            targetStatus[tIdx] = "wrong";
-            wrong++;
-            missDetails.push({
-              pos: tIdx + 1,
-              expected: formatCharForDisplay(targetStr[tIdx]),
-              actual: formatCharForDisplay(userStr[uIdx]),
-              kind: "replace"
-            });
-          }
-          for (let p = pairCount; p < dels.length; p++) {
-            const tIdx = dels[p].tIdx;
-            targetStatus[tIdx] = "wrong";
-            wrong++;
-            missDetails.push({
-              pos: tIdx + 1,
-              expected: formatCharForDisplay(targetStr[tIdx]),
-              actual: "(抜け)",
-              kind: "missing"
-            });
-          }
-          for (let p = pairCount; p < ins.length; p++) {
-            const approxPos = Math.min(targetStr.length, ins[p].tIdx + 1);
-            wrong++;
-            missDetails.push({
-              pos: approxPos,
-              expected: "(文字なし)",
-              actual: formatCharForDisplay(userStr[ins[p].uIdx]),
-              kind: "extra"
-            });
-          }
+        } else if (op.type === "replace") {
+          targetStatus[op.tIdx] = "wrong";
+          wrong++;
+          missDetails.push({
+            pos: op.tIdx + 1,
+            expected: formatCharForDisplay(targetStr[op.tIdx]),
+            actual: formatCharForDisplay(userStr[op.uIdx]),
+            kind: "replace"
+          });
+        } else if (op.type === "del") {
+          targetStatus[op.tIdx] = "wrong";
+          wrong++;
+          missDetails.push({
+            pos: op.tIdx + 1,
+            expected: formatCharForDisplay(targetStr[op.tIdx]),
+            actual: "(抜け)",
+            kind: "missing"
+          });
+        } else if (op.type === "ins") {
+          const approxPos = Math.min(targetStr.length, op.tIdx + 1);
+          wrong++;
+          missDetails.push({
+            pos: approxPos,
+            expected: "(文字なし)",
+            actual: formatCharForDisplay(userStr[op.uIdx]),
+            kind: "extra"
+          });
         }
       }
 
@@ -1201,7 +1227,6 @@
       inputEl.focus();
     }
 
-    // ページ読み込み時に外部JSONを取得して開始
     loadArticlesData();
   </script>
 </body>
