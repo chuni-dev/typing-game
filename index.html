@@ -495,7 +495,6 @@
       <span class="theme-badge" id="theme-badge">課題テーマ：情報技術と人間の思考の進化</span>
     </div>
 
-    <!-- 級・モード・制限時間の切り替えバー -->
     <div class="settings-bar">
       <div class="setting-group" id="grade-selector">
         <span class="setting-label">級：</span>
@@ -540,7 +539,7 @@
       <textarea
         id="user-input"
         class="aligned-text-area"
-        placeholder="ここをクリックして最初の全角スペースから打ち始めるとタイマーがスタートします（改行はEnterキー）"
+        placeholder="ここをクリックして最初のスペースから打ち始めるとタイマーがスタートします（全角・半角どちらのスペースでもOK／改行はEnter）"
         spellcheck="false"
         autocomplete="off"
       ></textarea>
@@ -767,9 +766,32 @@
 
     function formatCharForDisplay(ch) {
       if (ch === "\n") return "(改行)";
-      if (ch === " ") return "(全角スペース)";
-      if (ch === " ") return "(半角スペース)";
+      if (ch === " " || ch === " ") return "(スペース)";
       return ch;
+    }
+
+    /**
+     * スペース判定の統一ルール：
+     * 全角スペース（" "）と半角スペース（" "）を同じ「スペース」として扱い、
+     * どちらで入力しても正解にする
+     */
+    function isSameChar(targetCh, userCh) {
+      if (targetCh === userCh) return true;
+      const isTargetSpace = targetCh === " " || targetCh === " ";
+      const isUserSpace = userCh === " " || userCh === " ";
+      return isTargetSpace && isUserSpace;
+    }
+
+    /**
+     * ユーザー入力の正規化：
+     * - 改行コード（\r\n）を \n に統一
+     * - 行頭や改行直後に半角スペース2つ（"  "）で1文字分字下げした場合は、
+     *   全角スペース1文字分（" "）とみなして余分な1ミスにならないようにする
+     */
+    function normalizeUserInput(rawText) {
+      return rawText
+        .replace(/\r\n/g, "\n")
+        .replace(/(^|\n) {2}/g, "$1 ");
     }
 
     function renderInitialSampleHtml(text) {
@@ -851,21 +873,15 @@
       }, 1000);
     }
 
-    /**
-     * 現在入力中の文字数が実際に何行目にあるかを計算し、
-     * 枠の最後の行（5行目）に達したときだけ問題文を1行分先読みスクロールさせる
-     */
     function syncSampleScroll() {
       if (isFinished) {
         sampleEl.scrollTop = inputEl.scrollTop;
         return;
       }
 
-      const lineHeightPx = 18 * 1.85; // 33.3px（1行の高さ）
-      // 等幅フォント(18px)における1行あたりの最大全角文字数を算出
+      const lineHeightPx = 18 * 1.85;
       const charsPerLine = Math.max(1, Math.floor(inputEl.clientWidth / 18));
 
-      // 現在の入力内容（段落ごとの改行と自動折り返しを考慮）が何行目にあるかを計算
       const lines = inputEl.value.replace(/\r\n/g, "\n").split("\n");
       let totalVisualLines = 0;
       for (let i = 0; i < lines.length; i++) {
@@ -873,9 +889,6 @@
         totalVisualLines += Math.max(1, Math.ceil((len + 1) / charsPerLine));
       }
 
-      // 表示枠（185px）には約5.5行分が収まるため、
-      // 1〜4行目を打っている間は一切先送りせず（lookahead = 0）、
-      // 5行目（枠の下端）に達して以降のみ1行分先読みスクロールさせる
       const lookahead = totalVisualLines >= 5 ? lineHeightPx : 0;
       sampleEl.scrollTop = inputEl.scrollTop + lookahead;
     }
@@ -884,7 +897,7 @@
       if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
         startTimer();
       }
-      const normalizedVal = inputEl.value.replace(/\r\n/g, "\n");
+      const normalizedVal = normalizeUserInput(inputEl.value);
       typedLengthEl.textContent = normalizedVal.length;
 
       syncSampleScroll();
@@ -924,7 +937,7 @@
         const rowPrev = dp[i - 1];
         const rowCurr = dp[i];
         for (let j = 1; j <= m; j++) {
-          if (tc === userStr[j - 1]) {
+          if (isSameChar(tc, userStr[j - 1])) {
             rowCurr[j] = rowPrev[j - 1] + 1;
           } else {
             rowCurr[j] = rowPrev[j] >= rowCurr[j - 1] ? rowPrev[j] : rowCurr[j - 1];
@@ -946,7 +959,7 @@
       const ops = [];
 
       while (i > 0 || j > 0) {
-        if (i > 0 && j > 0 && subTarget[i - 1] === userStr[j - 1]) {
+        if (i > 0 && j > 0 && isSameChar(subTarget[i - 1], userStr[j - 1])) {
           ops.push({ type: "match", tIdx: i - 1, uIdx: j - 1 });
           i--;
           j--;
@@ -1054,7 +1067,7 @@
       finishEarlyBtn.style.display = "none";
       statusInfoEl.textContent = "状態：採点完了";
 
-      const userText = inputEl.value.replace(/\r\n/g, "\n");
+      const userText = normalizeUserInput(inputEl.value);
       const { correct, wrong, missDetails, reviewHtml } = evaluateTypedRange(targetText, userText);
 
       sampleEl.innerHTML = reviewHtml;
