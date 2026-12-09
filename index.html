@@ -425,6 +425,8 @@
     .miss-actual {
       color: #f38ba8;
       font-weight: bold;
+    }
+    .miss-actual.strike {
       text-decoration: line-through;
     }
     .no-miss-msg {
@@ -546,7 +548,7 @@
       <button class="sub-btn" onclick="regenerateAndReset()">別の問題文を生成</button>
       <button class="sub-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
-      <div class="hint" id="mode-hint">※制限時間が終了すると自動で一括採点され、ミスした文字がまとめて表示されます</div>
+      <div class="hint" id="mode-hint">※制限時間が終了すると自動で一括採点され、ミスした文字（抜け・誤字・余分）のみがカウントされます</div>
     </div>
   </div>
 
@@ -820,6 +822,155 @@
       sampleEl.scrollTop = inputEl.scrollTop;
     });
 
+    /**
+     * 1文字抜け・余分な入力があっても後ろの文字が連鎖ミスにならない差分採点アルゴリズム（LCSベース）
+     * - 未到達の後半部分は未入力（untyped）として扱い、ミスにしない
+     * - 入力到達範囲内での「抜け（脱字）」「余分（衍字）」「誤字（置換）」のみを1文字ずつミスとしてカウント
+     */
+    function evaluateWithAlignment(targetStr, userStr) {
+      const m = userStr.length;
+      if (m === 0) {
+        let untypedHtml = "";
+        for (let i = 0; i < targetStr.length; i++) {
+          untypedHtml += `<span class="char-untyped">${escapeHtml(targetStr[i])}</span>`;
+        }
+        return {
+          correct: 0,
+          wrong: 0,
+          missDetails: [],
+          reviewHtml: untypedHtml
+        };
+      }
+
+      // ユーザーが実際に打ち進めた到達範囲（入力文字数＋バッファ分）までを照合対象とする
+      const activeTargetLen = Math.min(targetStr.length, m + 40);
+      const subTarget = targetStr.slice(0, activeTargetLen);
+      const n = subTarget.length;
+
+      // DPテーブル（最長共通部分列：一致文字数を最大化）
+      const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+      for (let i = 1; i <= n; i++) {
+        const tc = subTarget[i - 1];
+        const rowPrev = dp[i - 1];
+        const rowCurr = dp[i];
+        for (let j = 1; j <= m; j++) {
+          if (tc === userStr[j - 1]) {
+            rowCurr[j] = rowPrev[j - 1] + 1;
+          } else {
+            rowCurr[j] = rowPrev[j] >= rowCurr[j - 1] ? rowPrev[j] : rowCurr[j - 1];
+          }
+        }
+      }
+
+      // バックトラックして、問題文の各文字・ユーザー入力の各文字の対応関係を復元
+      let i = n;
+      let j = m;
+      const ops = []; // { type: 'match' | 'del' | 'ins', tIdx, uIdx }
+
+      while (i > 0 || j > 0) {
+        if (i > 0 && j > 0 && subTarget[i - 1] === userStr[j - 1]) {
+          ops.push({ type: "match", tIdx: i - 1, uIdx: j - 1 });
+          i--;
+          j--;
+        } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+          ops.push({ type: "ins", tIdx: i, uIdx: j - 1 });
+          j--;
+        } else {
+          ops.push({ type: "del", tIdx: i - 1, uIdx: j });
+          i--;
+        }
+      }
+      ops.reverse();
+
+      // 最後の「一致（match）」または「余分な入力（ins）」より後ろにある subTarget 側の del は、
+      // まだ時間が足りずに打ち終えていないだけの「未入力部分」なのでミスから除外する
+      let lastEngagedOpIdx = -1;
+      for (let k = ops.length - 1; k >= 0; k--) {
+        if (ops[k].type === "match" || ops[k].type === "ins") {
+          lastEngagedOpIdx = k;
+          break;
+        }
+      }
+
+      const targetStatus = new Array(targetStr.length).fill("untyped");
+      let correct = 0;
+      let wrong = 0;
+      const missDetails = [];
+
+      // 連続する del と ins をペアにして「誤字（置換）」「抜け」「余分」をわかりやすく整理
+      let k = 0;
+      while (k <= lastEngagedOpIdx) {
+        const op = ops[k];
+        if (op.type === "match") {
+          targetStatus[op.tIdx] = "correct";
+          correct++;
+          k++;
+        } else {
+          // 連続する非一致ブロック（del / ins）をまとめる
+          const dels = [];
+          const ins = [];
+          while (k <= lastEngagedOpIdx && ops[k].type !== "match") {
+            if (ops[k].type === "del") dels.push(ops[k]);
+            if (ops[k].type === "ins") ins.push(ops[k]);
+            k++;
+          }
+
+          const pairCount = Math.min(dels.length, ins.length);
+          // 1. 置換（別の文字に打ち間違えたケース）
+          for (let p = 0; p < pairCount; p++) {
+            const tIdx = dels[p].tIdx;
+            const uIdx = ins[p].uIdx;
+            targetStatus[tIdx] = "wrong";
+            wrong++;
+            missDetails.push({
+              pos: tIdx + 1,
+              expected: targetStr[tIdx],
+              actual: userStr[uIdx],
+              kind: "replace"
+            });
+          }
+          // 2. 抜け（脱字：例「こんにちは」→「こんちは」の「に」）
+          for (let p = pairCount; p < dels.length; p++) {
+            const tIdx = dels[p].tIdx;
+            targetStatus[tIdx] = "wrong";
+            wrong++;
+            missDetails.push({
+              pos: tIdx + 1,
+              expected: targetStr[tIdx],
+              actual: "(抜け)",
+              kind: "missing"
+            });
+          }
+          // 3. 余分（衍字：例「こんんにちは」の余分な「ん」）
+          for (let p = pairCount; p < ins.length; p++) {
+            const approxPos = Math.min(targetStr.length, ins[p].tIdx + 1);
+            wrong++;
+            missDetails.push({
+              pos: approxPos,
+              expected: "(文字なし)",
+              actual: userStr[ins[p].uIdx],
+              kind: "extra"
+            });
+          }
+        }
+      }
+
+      // 問題文側のレビューHTML生成
+      let reviewHtml = "";
+      for (let idx = 0; idx < targetStr.length; idx++) {
+        const ch = escapeHtml(targetStr[idx]);
+        if (targetStatus[idx] === "correct") {
+          reviewHtml += `<span class="char-correct">${ch}</span>`;
+        } else if (targetStatus[idx] === "wrong") {
+          reviewHtml += `<span class="char-wrong">${ch}</span>`;
+        } else {
+          reviewHtml += `<span class="char-untyped">${ch}</span>`;
+        }
+      }
+
+      return { correct, wrong, missDetails, reviewHtml };
+    }
+
     function finishAndGrade() {
       isPlaying = false;
       isFinished = true;
@@ -829,45 +980,7 @@
       statusInfoEl.textContent = "状態：採点完了";
 
       const userText = inputEl.value.replace(/\r?\n/g, "");
-
-      let correct = 0;
-      let wrong = 0;
-      const missDetails = [];
-      let reviewHtml = "";
-
-      for (let i = 0; i < targetText.length; i++) {
-        const expectedChar = targetText[i];
-        const escapedExpected = escapeHtml(expectedChar);
-
-        if (i < userText.length) {
-          const actualChar = userText[i];
-          if (actualChar === expectedChar) {
-            correct++;
-            reviewHtml += `<span class="char-correct">${escapedExpected}</span>`;
-          } else {
-            wrong++;
-            reviewHtml += `<span class="char-wrong">${escapedExpected}</span>`;
-            missDetails.push({
-              pos: i + 1,
-              expected: expectedChar,
-              actual: actualChar
-            });
-          }
-        } else {
-          reviewHtml += `<span class="char-untyped">${escapedExpected}</span>`;
-        }
-      }
-
-      if (userText.length > targetText.length) {
-        for (let i = targetText.length; i < userText.length; i++) {
-          wrong++;
-          missDetails.push({
-            pos: i + 1,
-            expected: "(文字なし)",
-            actual: userText[i]
-          });
-        }
-      }
+      const { correct, wrong, missDetails, reviewHtml } = evaluateWithAlignment(targetText, userText);
 
       sampleEl.innerHTML = reviewHtml;
 
@@ -878,8 +991,8 @@
 
       const elapsedSec = Math.max(1, duration - timeLeft);
       const effectiveCpm = Math.round((effectiveChars / elapsedSec) * 60);
-      const totalTyped = correct + wrong;
-      const finalAcc = totalTyped > 0 ? (correct / totalTyped) * 100 : 0;
+      const totalJudged = correct + wrong;
+      const finalAcc = totalJudged > 0 ? (correct / totalJudged) * 100 : 0;
       const roundedAcc = Math.round(finalAcc * 10) / 10;
 
       judgeStatusEl.textContent = `正解 ${correct} / ミス ${wrong}`;
@@ -935,7 +1048,7 @@
       missSummaryCountEl.textContent = `${missDetails.length}件`;
 
       if (missDetails.length === 0) {
-        if (totalTyped === 0) {
+        if (totalJudged === 0) {
           missListEl.innerHTML = `<div class="no-miss-msg">入力された文字がありませんでした。</div>`;
         } else {
           missListEl.innerHTML = `<div class="no-miss-msg">ミスは0文字です！完璧な入力でした！</div>`;
@@ -943,13 +1056,15 @@
       } else {
         missListEl.innerHTML = missDetails.map(m => {
           const exp = escapeHtml(m.expected);
-          const act = escapeHtml(m.actual === " " ? "スペース" : m.actual);
+          const actRaw = m.actual === " " ? "スペース" : m.actual;
+          const act = escapeHtml(actRaw);
+          const strikeClass = m.kind === "missing" ? "" : "strike";
           return `
             <div class="miss-chip">
               <span class="miss-pos">${m.pos}文字目</span>
               <span class="miss-expected">${exp}</span>
               <span>→</span>
-              <span class="miss-actual">${act}</span>
+              <span class="miss-actual ${strikeClass}">${act}</span>
             </div>
           `;
         }).join("");
