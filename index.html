@@ -832,14 +832,14 @@
     }
 
     // 修正点3: どの問題を選んでも必ず指定された文字数（2000文字/1500文字/1000文字）が確保されるように構築
-    function buildExactTargetText(article, desiredLength) {
+function buildExactTargetText(article, desiredLength) {
       const baseText = article.paragraphs.join("\n");
-      if (!baseText) return "";
-
-      let combined = baseText;
-      while (combined.length < desiredLength + 20) {
-        combined += "\n" + baseText;
+      let sliced = baseText.slice(0, desiredLength);
+      if (sliced.endsWith("\n") && baseText.length > desiredLength) {
+        sliced = sliced.slice(0, -1) + baseText[desiredLength];
       }
+      return sliced;
+    }
 
       let sliced = combined.slice(0, desiredLength);
       // 末尾が改行になった場合は、1文字分次の文字を補ってぴったり desiredLength 文字にする
