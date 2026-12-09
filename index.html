@@ -135,7 +135,6 @@
     .no-copy-badge {
       color: #f38ba8;
     }
-    /* 問題文と解答欄で1行あたりの文字数・折り返し位置・改行位置を完全に一致させる共通スタイル */
     .aligned-text-area {
       font-family: 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'Consolas', monospace;
       font-size: 18px;
@@ -292,7 +291,6 @@
       width: 100%;
       margin-top: 4px;
     }
-    /* 一括自動採点結果画面（モーダル） */
     .result-overlay {
       display: none;
       position: fixed;
@@ -616,7 +614,6 @@
   </div>
 
   <script>
-    // 各段落の先頭に全角スペース（1文字空き）を入れ、段落ごとに改行（\n）を入れた2,000文字超の長編テーマ（重複なし）
     const LONG_ARTICLES = [
       {
         title: "情報技術と人間の思考の進化",
@@ -775,9 +772,6 @@
       return ch;
     }
 
-    /**
-     * 問題文の表示用HTMLを生成（改行位置に視覚的な ↵ マークを表示しつつ、実際の改行と位置を完全一致させる）
-     */
     function renderInitialSampleHtml(text) {
       let html = "";
       for (let i = 0; i < text.length; i++) {
@@ -795,7 +789,6 @@
       const article = LONG_ARTICLES[currentStoryIndex];
       const fullWithNewlines = article.paragraphs.join("\n");
       targetText = fullWithNewlines.slice(0, targetCharCount);
-      // 末尾が改行で終わった場合は整える
       if (targetText.endsWith("\n")) {
         targetText = targetText.slice(0, -1);
       }
@@ -858,17 +851,32 @@
       }, 1000);
     }
 
+    /**
+     * 現在入力中の文字数が実際に何行目にあるかを計算し、
+     * 枠の最後の行（5行目）に達したときだけ問題文を1行分先読みスクロールさせる
+     */
     function syncSampleScroll() {
       if (isFinished) {
         sampleEl.scrollTop = inputEl.scrollTop;
         return;
       }
 
-      const lineHeightPx = 18 * 1.85;
-      const inputContentHeight = inputEl.scrollHeight;
-      const boxHeight = inputEl.clientHeight;
+      const lineHeightPx = 18 * 1.85; // 33.3px（1行の高さ）
+      // 等幅フォント(18px)における1行あたりの最大全角文字数を算出
+      const charsPerLine = Math.max(1, Math.floor(inputEl.clientWidth / 18));
 
-      const lookahead = inputContentHeight > boxHeight - lineHeightPx ? lineHeightPx : 0;
+      // 現在の入力内容（段落ごとの改行と自動折り返しを考慮）が何行目にあるかを計算
+      const lines = inputEl.value.replace(/\r\n/g, "\n").split("\n");
+      let totalVisualLines = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const len = lines[i].length;
+        totalVisualLines += Math.max(1, Math.ceil((len + 1) / charsPerLine));
+      }
+
+      // 表示枠（185px）には約5.5行分が収まるため、
+      // 1〜4行目を打っている間は一切先送りせず（lookahead = 0）、
+      // 5行目（枠の下端）に達して以降のみ1行分先読みスクロールさせる
+      const lookahead = totalVisualLines >= 5 ? lineHeightPx : 0;
       sampleEl.scrollTop = inputEl.scrollTop + lookahead;
     }
 
@@ -876,7 +884,6 @@
       if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
         startTimer();
       }
-      // 改行（\r\n を \n に正規化）も含めた入力文字数を表示
       const normalizedVal = inputEl.value.replace(/\r\n/g, "\n");
       typedLengthEl.textContent = normalizedVal.length;
 
@@ -887,10 +894,6 @@
       syncSampleScroll();
     });
 
-    /**
-     * 改行（\n）および段落冒頭の全角スペース（ ）を含めて、
-     * 打ったところまでを正確に判定するアルゴリズム
-     */
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
@@ -1051,7 +1054,6 @@
       finishEarlyBtn.style.display = "none";
       statusInfoEl.textContent = "状態：採点完了";
 
-      // 改行もそのまま残して採点する（\r\n のみ \n に統一）
       const userText = inputEl.value.replace(/\r\n/g, "\n");
       const { correct, wrong, missDetails, reviewHtml } = evaluateTypedRange(targetText, userText);
 
