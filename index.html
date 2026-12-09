@@ -5,10 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>日本語長文タイピング検定（全50問・1級〜3級・通常／大会モード対応）</title>
   <style>
+    :root {
+      --bg-base: #11111b;
+      --bg-surface: #1e1e2e;
+      --bg-panel: #181825;
+      --bg-card: #313244;
+      --border-color: #45475a;
+      --text-main: #cdd6f4;
+      --text-sub: #a6adc8;
+      --text-muted: #6c7086;
+      --accent-blue: #89b4fa;
+      --accent-green: #a6e3a1;
+      --accent-red: #f38ba8;
+      --accent-yellow: #f9e2af;
+      --accent-peach: #fab387;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: 'Segoe UI', Meiryo, sans-serif;
-      background-color: #1e1e2e;
-      color: #cdd6f4;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      background-color: var(--bg-base);
+      color: var(--text-main);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -16,137 +36,190 @@
       min-height: 100vh;
       margin: 0;
       padding: 16px;
-      box-sizing: border-box;
     }
+
     .container {
-      background: #313244;
-      padding: 26px 34px;
-      border-radius: 16px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      background: var(--bg-surface);
+      padding: 24px 30px;
+      border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      border: 1px solid var(--border-color);
       width: 100%;
-      max-width: 960px;
-      box-sizing: border-box;
+      max-width: 980px;
     }
+
+    /* ヘッダー */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--bg-card);
     }
+
     h1 {
-      font-size: 1.3rem;
+      font-size: 1.35rem;
       margin: 0;
-      color: #89b4fa;
+      color: var(--accent-blue);
+      letter-spacing: 0.03em;
     }
+
     .theme-selector-wrap {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
     }
+
     .theme-select {
-      font-size: 0.85rem;
-      color: #f9e2af;
-      background: #181825;
-      padding: 6px 12px;
+      font-size: 0.88rem;
+      color: var(--accent-yellow);
+      background: var(--bg-panel);
+      padding: 7px 12px;
       border-radius: 8px;
-      border: 1px solid #45475a;
+      border: 1px solid var(--border-color);
       font-weight: bold;
-      max-width: 380px;
+      max-width: 400px;
       cursor: pointer;
       outline: none;
+      transition: border-color 0.15s;
     }
-    .theme-select:focus {
-      border-color: #89b4fa;
+
+    .theme-select:focus,
+    .theme-select:hover {
+      border-color: var(--accent-blue);
     }
+
+    /* 設定バー */
     .settings-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      background: #181825;
+      background: var(--bg-panel);
       padding: 10px 16px;
-      border-radius: 10px;
+      border-radius: 12px;
       margin-bottom: 12px;
       flex-wrap: wrap;
       gap: 12px;
+      border: 1px solid rgba(69, 71, 90, 0.6);
     }
+
     .setting-group {
       display: flex;
       align-items: center;
       gap: 6px;
       flex-wrap: wrap;
     }
+
     .setting-label {
       font-size: 0.8rem;
-      color: #a6adc8;
+      color: var(--text-sub);
       margin-right: 4px;
       font-weight: bold;
     }
+
     .selector-btn {
-      background: #313244;
-      color: #cdd6f4;
-      border: 1px solid #45475a;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
       padding: 6px 12px;
-      border-radius: 6px;
+      border-radius: 7px;
       cursor: pointer;
-      font-size: 0.85rem;
-      transition: 0.15s;
+      font-size: 0.84rem;
+      transition: all 0.15s ease;
     }
+
     .selector-btn:hover {
       background: #45475a;
     }
+
     .selector-btn.active {
-      background: #89b4fa;
-      color: #1e1e2e;
-      border-color: #89b4fa;
+      background: var(--accent-blue);
+      color: var(--bg-base);
+      border-color: var(--accent-blue);
       font-weight: bold;
     }
+
     .selector-btn.tournament-active {
-      background: #f38ba8;
-      color: #1e1e2e;
-      border-color: #f38ba8;
+      background: var(--accent-red);
+      color: var(--bg-base);
+      border-color: var(--accent-red);
       font-weight: bold;
     }
+
+    /* ステータスバー＆進捗バー */
     .doc-info {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.85rem;
-      color: #a6adc8;
-      margin-bottom: 10px;
+      color: var(--text-sub);
+      margin-bottom: 8px;
       flex-wrap: wrap;
       gap: 8px;
     }
+
     .mode-badge-normal {
-      color: #a6e3a1;
+      color: var(--accent-green);
       font-weight: bold;
     }
+
     .mode-badge-tournament {
-      color: #f38ba8;
+      color: var(--accent-red);
       font-weight: bold;
     }
+
+    .progress-track {
+      width: 100%;
+      height: 5px;
+      background: var(--bg-panel);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+      transition: width 0.2s ease;
+    }
+
+    .progress-fill.tournament {
+      background: linear-gradient(90deg, var(--accent-peach), var(--accent-red));
+    }
+
+    /* 問題文・解答欄共通 */
     .sample-box {
-      background: #181825;
-      padding: 18px 22px;
+      background: var(--bg-panel);
+      padding: 16px 20px;
       border-radius: 12px;
       margin-bottom: 14px;
-      border: 2px solid #45475a;
+      border: 2px solid var(--border-color);
       user-select: none;
       -webkit-user-select: none;
-      box-sizing: border-box;
     }
+
     .box-label {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       font-size: 0.78rem;
-      color: #89b4fa;
+      color: var(--accent-blue);
       margin-bottom: 8px;
       font-weight: bold;
     }
+
     .no-copy-badge {
-      color: #f38ba8;
+      color: var(--accent-red);
+      background: rgba(243, 139, 168, 0.12);
+      padding: 2px 8px;
+      border-radius: 4px;
     }
+
     .aligned-text-area {
       font-family: 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'Consolas', monospace;
       font-size: 18px;
@@ -155,59 +228,69 @@
       white-space: pre-wrap;
       word-break: break-all;
       overflow-wrap: break-word;
-      box-sizing: border-box;
       width: 100%;
     }
+
     #sample-text {
       height: 185px;
       overflow-y: scroll;
       padding: 0;
       margin: 0;
-      color: #cdd6f4;
+      color: var(--text-main);
       display: block;
     }
+
     #sample-text::-webkit-scrollbar,
     #user-input::-webkit-scrollbar {
       width: 8px;
     }
+
     #sample-text::-webkit-scrollbar-thumb,
     #user-input::-webkit-scrollbar-thumb {
-      background: #45475a;
+      background: var(--border-color);
       border-radius: 4px;
     }
+
     .char-correct {
-      color: #a6e3a1;
+      color: var(--accent-green);
     }
+
     .char-wrong {
-      color: #f38ba8;
+      color: var(--accent-red);
       background-color: rgba(243, 139, 168, 0.25);
-      text-decoration: underline wavy #f38ba8;
+      text-decoration: underline wavy var(--accent-red);
     }
+
     .char-untyped {
-      color: #6c7086;
+      color: var(--text-muted);
     }
+
     .input-box {
-      background: #181825;
-      padding: 18px 22px;
+      background: var(--bg-panel);
+      padding: 16px 20px;
       border-radius: 12px;
       margin-bottom: 16px;
-      border: 2px solid #89b4fa;
-      box-sizing: border-box;
+      border: 2px solid var(--accent-blue);
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
+
     .input-box.tournament-border {
-      border-color: #f38ba8;
+      border-color: var(--accent-red);
     }
+
     .input-box:focus-within {
       box-shadow: 0 0 0 3px rgba(137, 180, 250, 0.25);
     }
+
     .input-box.tournament-border:focus-within {
       box-shadow: 0 0 0 3px rgba(243, 139, 168, 0.25);
     }
+
     #user-input {
       height: 185px;
       overflow-y: scroll;
       background: transparent;
-      color: #cdd6f4;
+      color: var(--text-main);
       border: none;
       padding: 0;
       margin: 0;
@@ -215,103 +298,140 @@
       outline: none;
       display: block;
     }
+
     #user-input::placeholder {
-      color: #6c7086;
-      font-size: 15px;
-      font-family: 'Segoe UI', Meiryo, sans-serif;
+      color: var(--text-muted);
+      font-size: 14.5px;
+      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
     }
+
+    /* リアルタイムスコアパネル */
     .stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       text-align: center;
-      background: #181825;
+      background: var(--bg-panel);
       padding: 14px;
-      border-radius: 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(69, 71, 90, 0.6);
     }
+
+    @media (max-width: 680px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
     .stat-label {
       font-size: 0.78rem;
-      color: #a6adc8;
+      color: var(--text-sub);
       margin-bottom: 4px;
     }
+
     .stat-value {
       font-size: 1.15rem;
       font-weight: bold;
-      color: #f9e2af;
+      color: var(--accent-yellow);
     }
+
     .stat-hidden {
-      color: #6c7086;
+      color: var(--text-muted);
     }
+
+    /* コントロールボタン */
     .controls {
       text-align: center;
       margin-top: 16px;
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
+
     .main-btn {
-      background: #a6e3a1;
-      color: #1e1e2e;
+      background: var(--accent-green);
+      color: var(--bg-base);
       border: none;
-      padding: 9px 22px;
+      padding: 10px 22px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 0.95rem;
+      font-size: 0.94rem;
       font-weight: bold;
+      transition: background 0.15s;
     }
+
     .main-btn:hover {
       background: #94e2d5;
     }
+
     .sub-btn {
-      background: #45475a;
-      color: #cdd6f4;
-      border: none;
-      padding: 9px 18px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 9px 16px;
       border-radius: 8px;
       cursor: pointer;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      transition: background 0.15s;
     }
+
     .sub-btn:hover {
-      background: #585b70;
+      background: #45475a;
     }
+
+    .finish-btn {
+      background: rgba(249, 226, 175, 0.15);
+      color: var(--accent-yellow);
+      border: 1px solid var(--accent-yellow);
+    }
+
+    .finish-btn:hover {
+      background: rgba(249, 226, 175, 0.25);
+    }
+
     .warning-toast {
       display: none;
-      color: #f38ba8;
+      color: var(--accent-red);
       font-size: 0.85rem;
       font-weight: bold;
       width: 100%;
       margin-top: 4px;
     }
+
     .hint {
-      font-size: 0.84rem;
-      color: #a6adc8;
+      font-size: 0.82rem;
+      color: var(--text-sub);
       width: 100%;
       margin-top: 4px;
     }
+
+    /* 採点結果モーダル */
     .result-overlay {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(17, 17, 27, 0.9);
+      background: rgba(17, 17, 27, 0.92);
       align-items: center;
       justify-content: center;
       z-index: 100;
       padding: 16px;
     }
+
     .result-card {
-      background: #313244;
-      padding: 26px 34px;
+      background: var(--bg-surface);
+      padding: 26px 32px;
       border-radius: 18px;
-      max-width: 660px;
+      max-width: 680px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
       text-align: center;
-      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.55);
-      border: 1px solid #45475a;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--border-color);
     }
+
     .result-header-tags {
       display: flex;
       justify-content: center;
@@ -319,105 +439,122 @@
       margin-bottom: 8px;
       flex-wrap: wrap;
     }
+
     .res-tag {
       font-size: 0.8rem;
-      padding: 3px 10px;
+      padding: 3px 11px;
       border-radius: 999px;
-      background: #181825;
-      color: #89b4fa;
-      border: 1px solid #45475a;
+      background: var(--bg-panel);
+      color: var(--accent-blue);
+      border: 1px solid var(--border-color);
       font-weight: bold;
     }
+
     .res-tag.tournament {
-      color: #f38ba8;
-      border-color: #f38ba8;
+      color: var(--accent-red);
+      border-color: var(--accent-red);
     }
+
     .result-title {
       font-size: 1.4rem;
-      color: #89b4fa;
-      margin: 0 0 8px;
+      color: var(--accent-blue);
+      margin: 4px 0 8px;
     }
+
     .rank-badge {
-      display: inline-block;
-      font-size: 2.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
       font-weight: 900;
-      width: 74px;
-      height: 74px;
-      line-height: 74px;
+      width: 76px;
+      height: 76px;
       border-radius: 50%;
       margin: 4px 0 10px;
-      background: #181825;
-      border: 3px solid #f9e2af;
+      background: var(--bg-panel);
+      border: 3px solid var(--accent-yellow);
     }
-    .rank-S { color: #f9e2af; border-color: #f9e2af; }
-    .rank-A { color: #a6e3a1; border-color: #a6e3a1; }
-    .rank-B { color: #89b4fa; border-color: #89b4fa; }
-    .rank-C { color: #fab387; border-color: #fab387; }
-    .rank-D { color: #f38ba8; border-color: #f38ba8; }
+
+    .rank-S { color: var(--accent-yellow); border-color: var(--accent-yellow); }
+    .rank-A { color: var(--accent-green); border-color: var(--accent-green); }
+    .rank-B { color: var(--accent-blue); border-color: var(--accent-blue); }
+    .rank-C { color: var(--accent-peach); border-color: var(--accent-peach); }
+    .rank-D { color: var(--accent-red); border-color: var(--accent-red); }
+
     .score-display {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: bold;
-      color: #cdd6f4;
+      color: var(--text-main);
       margin-bottom: 14px;
     }
+
     .score-display span {
-      color: #a6e3a1;
+      color: var(--accent-green);
       font-size: 1.95rem;
     }
+
     .penalty-banner {
-      background: rgba(243, 139, 168, 0.15);
-      border: 1px solid #f38ba8;
-      color: #f38ba8;
+      background: rgba(243, 139, 168, 0.14);
+      border: 1px solid var(--accent-red);
+      color: var(--accent-red);
       padding: 8px 12px;
       border-radius: 8px;
       font-size: 0.88rem;
       font-weight: bold;
       margin-bottom: 14px;
     }
+
     .penalty-banner.normal-banner {
-      background: rgba(137, 180, 250, 0.15);
-      border-color: #89b4fa;
-      color: #89b4fa;
+      background: rgba(137, 180, 250, 0.14);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
     }
+
     .result-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px 14px;
-      background: #181825;
+      gap: 8px 16px;
+      background: var(--bg-panel);
       padding: 14px 18px;
       border-radius: 12px;
       margin-bottom: 16px;
       text-align: left;
     }
+
     .result-item {
       display: flex;
       justify-content: space-between;
-      padding: 4px 4px;
-      border-bottom: 1px solid #313244;
+      padding: 5px 4px;
+      border-bottom: 1px solid var(--bg-card);
       font-size: 0.88rem;
     }
+
     .result-item strong {
-      color: #f9e2af;
+      color: var(--accent-yellow);
     }
+
     .result-item strong.penalty-text {
-      color: #f38ba8;
+      color: var(--accent-red);
     }
+
     .miss-summary-box {
-      background: #181825;
+      background: var(--bg-panel);
       border-radius: 12px;
       padding: 14px 18px;
       margin-bottom: 18px;
       text-align: left;
-      border: 1px solid #45475a;
+      border: 1px solid var(--border-color);
     }
+
     .miss-summary-title {
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       font-weight: bold;
-      color: #f38ba8;
+      color: var(--accent-red);
       margin-bottom: 10px;
       display: flex;
       justify-content: space-between;
     }
+
     .miss-list {
       max-height: 155px;
       overflow-y: auto;
@@ -425,9 +562,10 @@
       flex-wrap: wrap;
       gap: 8px;
     }
+
     .miss-chip {
-      background: #313244;
-      border: 1px solid #f38ba8;
+      background: var(--bg-card);
+      border: 1px solid rgba(243, 139, 168, 0.6);
       border-radius: 8px;
       padding: 5px 10px;
       font-size: 0.84rem;
@@ -435,56 +573,67 @@
       align-items: center;
       gap: 6px;
     }
+
     .miss-pos {
-      color: #a6adc8;
+      color: var(--text-sub);
       font-size: 0.76rem;
     }
+
     .miss-expected {
-      color: #a6e3a1;
+      color: var(--accent-green);
       font-weight: bold;
     }
+
     .miss-actual {
-      color: #f38ba8;
+      color: var(--accent-red);
       font-weight: bold;
     }
+
     .miss-actual.strike {
       text-decoration: line-through;
     }
+
     .no-miss-msg {
-      color: #a6e3a1;
+      color: var(--accent-green);
       font-size: 0.9rem;
+      font-weight: bold;
     }
+
     .result-actions {
       display: flex;
       justify-content: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
+
     .action-btn {
-      padding: 11px 26px;
-      font-size: 0.95rem;
+      padding: 11px 24px;
+      font-size: 0.94rem;
       border: none;
       border-radius: 8px;
-      background: #89b4fa;
-      color: #1e1e2e;
+      background: var(--accent-blue);
+      color: var(--bg-base);
       font-weight: bold;
       cursor: pointer;
     }
+
     .action-btn:hover {
       background: #b4befe;
     }
+
     .review-btn {
-      padding: 11px 22px;
-      font-size: 0.95rem;
-      border: none;
+      padding: 11px 20px;
+      font-size: 0.92rem;
+      border: 1px solid var(--border-color);
       border-radius: 8px;
-      background: #45475a;
-      color: #cdd6f4;
+      background: var(--bg-card);
+      color: var(--text-main);
       font-weight: bold;
       cursor: pointer;
     }
+
     .review-btn:hover {
-      background: #585b70;
+      background: #45475a;
     }
   </style>
 </head>
@@ -529,6 +678,10 @@
       <span id="status-info">状態：待機中（打ち始めるとタイマー開始）</span>
     </div>
 
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
     <div class="sample-box" id="sample-box">
       <div class="box-label">
         <span>問題文（段落冒頭1文字空き・改行あり）</span>
@@ -558,7 +711,7 @@
       </div>
       <div>
         <div class="stat-label">現在の入力文字数</div>
-        <div class="stat-value"><span id="typed-length">0</span>文字</div>
+        <div class="stat-value"><span id="typed-length">0</span> / <span id="target-length-stat">1500</span>文字</div>
       </div>
       <div>
         <div class="stat-label">正誤判定</div>
@@ -574,13 +727,13 @@
       <button class="main-btn" onclick="manualStart()">スタート（入力欄にフォーカス）</button>
       <button class="sub-btn" onclick="retrySameStory()">最初からやり直し (Esc)</button>
       <button class="sub-btn" onclick="switchToRandomStory()">ランダムで別の問題に変更</button>
-      <button class="sub-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
+      <button class="sub-btn finish-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
       <div class="hint" id="mode-hint">※制限時間終了で自動採点 ／ Escキーを押すといつでも同じ問題文の最初からやり直せます</div>
     </div>
   </div>
 
-  <!-- 一括自動採点結果画面 -->
+  <!-- 一括自動採点結果モーダル -->
   <div class="result-overlay" id="result-overlay">
     <div class="result-card">
       <div class="result-header-tags">
@@ -622,8 +775,9 @@
   </div>
 
   <script>
-    let LONG_ARTICLES = [];
+    const FULLWIDTH_SPACE = "\u3000";
 
+    let LONG_ARTICLES = [];
     let currentStoryIndex = 0;
     let currentGrade = 2;
     let targetCharCount = 1500;
@@ -647,7 +801,9 @@
     const docLengthInfoEl = document.getElementById("doc-length-info");
     const modeInfoEl = document.getElementById("mode-info");
     const statusInfoEl = document.getElementById("status-info");
+    const progressFillEl = document.getElementById("progress-fill");
     const typedLengthEl = document.getElementById("typed-length");
+    const targetLengthStatEl = document.getElementById("target-length-stat");
     const judgeStatusEl = document.getElementById("judge-status");
     const accuracyStatusEl = document.getElementById("accuracy-status");
     const finishEarlyBtn = document.getElementById("finish-early-btn");
@@ -670,7 +826,7 @@
         prepareDocument();
       } catch (err) {
         console.error(err);
-        sampleEl.innerHTML = `<span style="color:#f38ba8;">問題データ（articles.json）の読み込みに失敗しました。<br>index.html と同じフォルダに articles.json が配置されているか確認してください。</span>`;
+        sampleEl.innerHTML = `<span style="color:#f38ba8;">問題データ（articles.json）の読み込みに失敗しました。<br>HTMLファイルと同じフォルダに articles.json を配置し、ローカルサーバー（VS Code Live Server など）経由で開いてください。</span>`;
         statusInfoEl.textContent = "状態：データ読み込みエラー";
       }
     }
@@ -678,7 +834,7 @@
     function initThemeDropdown() {
       themeSelectEl.innerHTML = LONG_ARTICLES.map((art, idx) => {
         const num = String(idx + 1).padStart(2, "0");
-        return `<option value="${idx}">No.${num}：${art.title}</option>`;
+        return `<option value="${idx}">No.${num}：${escapeHtml(art.title)}</option>`;
       }).join("");
     }
 
@@ -711,7 +867,7 @@
       });
     });
 
-    // Windows IMEの変換状態を正確に管理
+    // IME変換状態の管理
     inputEl.addEventListener("compositionstart", () => {
       isComposing = true;
     });
@@ -729,18 +885,18 @@
         return;
       }
 
-      // Windows IME変換中（e.isComposing または keyCode === 229）はスペースキーに一切干渉しない
+      // IME変換中はスペースキーに干渉しない
       if (e.isComposing || isComposing || e.keyCode === 229) {
         return;
       }
 
-      // 半角入力モード（英数モード）でスペースキーが押された場合のみ全角スペースを挿入
+      // 英数入力モードで文頭・改行直後にスペースが押された場合、全角スペースを自動挿入
       if (e.key === " " || e.code === "Space") {
         const pos = inputEl.selectionStart;
         const val = inputEl.value;
-        if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === " " || val[pos - 1] === " ") {
+        if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === FULLWIDTH_SPACE || val[pos - 1] === " ") {
           e.preventDefault();
-          const newVal = val.slice(0, pos) + " " + val.slice(inputEl.selectionEnd);
+          const newVal = val.slice(0, pos) + FULLWIDTH_SPACE + val.slice(inputEl.selectionEnd);
           inputEl.value = newVal;
           inputEl.selectionStart = inputEl.selectionEnd = pos + 1;
           inputEl.dispatchEvent(new Event("input"));
@@ -782,12 +938,14 @@
         modeInfoEl.textContent = "【通常モード】1ミスにつき -1文字 減点";
         modeInfoEl.className = "mode-badge-normal";
         inputBoxEl.classList.remove("tournament-border");
+        progressFillEl.classList.remove("tournament");
       } else {
         normalBtn.classList.remove("active");
         tourneyBtn.classList.add("tournament-active");
         modeInfoEl.textContent = "【大会モード】1ミスにつき -10文字 減点";
         modeInfoEl.className = "mode-badge-tournament";
         inputBoxEl.classList.add("tournament-border");
+        progressFillEl.classList.add("tournament");
       }
     }
 
@@ -809,40 +967,34 @@
 
     function formatCharForDisplay(ch) {
       if (ch === "\n") return "(改行)";
-      if (ch === " " || ch === " ") return "(スペース)";
+      if (ch === FULLWIDTH_SPACE || ch === " ") return "(全角スペース)";
       return ch;
     }
 
     function isSameChar(targetCh, userCh) {
       if (targetCh === userCh) return true;
-      const isTargetSpace = targetCh === " " || targetCh === " ";
-      const isUserSpace = userCh === " " || userCh === " ";
+      const isTargetSpace = targetCh === FULLWIDTH_SPACE || targetCh === " ";
+      const isUserSpace = userCh === FULLWIDTH_SPACE || userCh === " ";
       return isTargetSpace && isUserSpace;
     }
 
-    // 修正点1: Windows IMEの「一」誤変換を起こさないよう、安全に改行と半角スペースのみ正規化
+    // 改行コードの統一および段落冒頭の半角スペースを全角スペースへ正規化
     function normalizeUserInput(rawText) {
       let text = rawText.replace(/\r\n/g, "\n");
-      text = text.replace(/(^|\n) +/g, (match, p1) => p1 + " ");
+      text = text.replace(/(^|\n) +/g, (match, p1) => p1 + FULLWIDTH_SPACE.repeat(match.length - p1.length));
       return text;
     }
 
-    function renderInitialSampleHtml(text) {
-      return escapeHtml(text);
-    }
-
-    // 修正点3: どの問題を選んでも必ず指定された文字数（2000文字/1500文字/1000文字）が確保されるように構築
-function buildExactTargetText(article, desiredLength) {
+    function buildExactTargetText(article, desiredLength) {
       const baseText = article.paragraphs.join("\n");
-      let sliced = baseText.slice(0, desiredLength);
-      if (sliced.endsWith("\n") && baseText.length > desiredLength) {
-        sliced = sliced.slice(0, -1) + baseText[desiredLength];
+      if (!baseText) return "";
+
+      let combined = baseText;
+      while (combined.length < desiredLength + 20) {
+        combined += "\n" + baseText;
       }
-      return sliced;
-    }
 
       let sliced = combined.slice(0, desiredLength);
-      // 末尾が改行になった場合は、1文字分次の文字を補ってぴったり desiredLength 文字にする
       if (sliced.endsWith("\n")) {
         sliced = sliced.slice(0, -1) + combined[desiredLength];
       }
@@ -859,13 +1011,15 @@ function buildExactTargetText(article, desiredLength) {
       inputEl.value = "";
       inputEl.disabled = false;
       inputEl.scrollTop = 0;
-      sampleEl.innerHTML = renderInitialSampleHtml(targetText);
+      sampleEl.innerHTML = escapeHtml(targetText);
       sampleEl.scrollTop = 0;
 
       themeSelectEl.value = String(currentStoryIndex);
       docLengthInfoEl.textContent = `${currentGrade}級 / 課題文字数：${targetText.length}文字`;
+      targetLengthStatEl.textContent = String(targetText.length);
       statusInfoEl.textContent = "状態：待機中（打ち始めるとタイマー開始）";
       typedLengthEl.textContent = "0";
+      progressFillEl.style.width = "0%";
 
       judgeStatusEl.textContent = "終了後に採点";
       judgeStatusEl.className = "stat-value stat-hidden";
@@ -937,9 +1091,9 @@ function buildExactTargetText(article, desiredLength) {
 
       const lineHeightPx = 18 * 1.85;
       const charsPerLine = Math.max(1, Math.floor(inputEl.clientWidth / 18));
-
       const lines = inputEl.value.replace(/\r\n/g, "\n").split("\n");
       let totalVisualLines = 0;
+
       for (let i = 0; i < lines.length; i++) {
         const len = lines[i].length;
         totalVisualLines += Math.max(1, Math.ceil((len + 1) / charsPerLine));
@@ -951,7 +1105,11 @@ function buildExactTargetText(article, desiredLength) {
 
     function updateTypedCount() {
       const normalizedVal = normalizeUserInput(inputEl.value);
-      typedLengthEl.textContent = normalizedVal.length;
+      const len = normalizedVal.length;
+      typedLengthEl.textContent = String(len);
+
+      const pct = targetText.length > 0 ? Math.min(100, (len / targetText.length) * 100) : 0;
+      progressFillEl.style.width = `${pct}%`;
     }
 
     inputEl.addEventListener("input", () => {
@@ -966,35 +1124,23 @@ function buildExactTargetText(article, desiredLength) {
       syncSampleScroll();
     });
 
-    // 修正点2: 実際に入力した範囲を超えて先の未入力部分まで「抜けミス」と判定しないよう修正
+    // DPアライメントによる一括採点（1文字ズレによる連鎖ミス防止）
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
         let untypedHtml = "";
         for (let i = 0; i < targetStr.length; i++) {
           const ch = targetStr[i];
-          if (ch === "\n") {
-            untypedHtml += "\n";
-          } else {
-            untypedHtml += `<span class="char-untyped">${escapeHtml(ch)}</span>`;
-          }
+          untypedHtml += ch === "\n" ? "\n" : `<span class="char-untyped">${escapeHtml(ch)}</span>`;
         }
-        return {
-          correct: 0,
-          wrong: 0,
-          missDetails: [],
-          reviewHtml: untypedHtml
-        };
+        return { correct: 0, wrong: 0, missDetails: [], reviewHtml: untypedHtml };
       }
 
-      // 探索範囲を「入力文字数 + 最大5文字の余裕」に厳密制限し、未入力の未来の文章と誤照合しないようにする
       const maxAllowance = Math.min(5, Math.ceil(m * 0.03));
       const searchLimit = Math.min(targetStr.length, m + maxAllowance);
       const subTarget = targetStr.slice(0, searchLimit);
       const n = subTarget.length;
 
-      // 一致には高い重み(4)、文字置換ミスには適度なペナルティ(-2)、削除/挿入には強いペナルティ(-3)を与えて
-      // 遠い位置の文字と無理やり一致させて間を全部「抜け」にする現象を防ぐ
       const dp = Array.from({ length: n + 1 }, () => new Int32Array(m + 1));
       for (let i = 1; i <= n; i++) dp[i][0] = -3 * i;
       for (let j = 1; j <= m; j++) dp[0][j] = -3 * j;
@@ -1014,12 +1160,10 @@ function buildExactTargetText(article, desiredLength) {
         }
       }
 
-      // 終端は入力文字数 m 付近（m - maxAllowance 〜 searchLimit）から最もスコアが高い位置を選ぶ
       let bestScore = -99999999;
       let endTargetLen = Math.min(n, m);
       const minEnd = Math.max(1, Math.min(n, m - maxAllowance));
       for (let i = minEnd; i <= n; i++) {
-        // 入力文字数 m と同じ長さの終端をわずかに優先
         const lengthBias = -Math.abs(i - m);
         const total = dp[i][m] + lengthBias;
         if (total > bestScore) {
