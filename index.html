@@ -163,19 +163,6 @@
       background: #45475a;
       border-radius: 4px;
     }
-    .newline-mark {
-      color: #585b70;
-      font-size: 0.75em;
-    }
-    .newline-mark-correct {
-      color: #a6e3a1;
-      font-size: 0.75em;
-    }
-    .newline-mark-wrong {
-      color: #f38ba8;
-      background-color: rgba(243, 139, 168, 0.25);
-      font-size: 0.75em;
-    }
     .char-correct {
       color: #a6e3a1;
     }
@@ -526,7 +513,7 @@
 
     <div class="sample-box" id="sample-box">
       <div class="box-label">
-        <span>問題文（段落冒頭1文字空き・改行あり／↵の位置でEnter改行）</span>
+        <span>問題文（段落冒頭1文字空き・改行あり）</span>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
       <div class="aligned-text-area" id="sample-text"></div>
@@ -716,11 +703,6 @@
       isComposing = false;
     });
 
-    /**
-     * Chromebook等の日本語IME（「あ」モード）で、未変換の状態（行頭や改行直後）に
-     * スペースキーを押したとき、「一」などの意図しない変換文字が入るのを防ぎ、
-     * 確実に全角スペース（" "）を入力する処理
-     */
     inputEl.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && ["v", "c", "x"].includes(e.key.toLowerCase())) {
         e.preventDefault();
@@ -731,7 +713,6 @@
       if (e.key === " " && !isComposing && !e.isComposing && e.keyCode !== 229) {
         const pos = inputEl.selectionStart;
         const val = inputEl.value;
-        // カーソル位置が先頭、または直前が改行・スペースのときにスペースキーが押された場合
         if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === " " || val[pos - 1] === " ") {
           e.preventDefault();
           const newVal = val.slice(0, pos) + " " + val.slice(inputEl.selectionEnd);
@@ -814,33 +795,18 @@
       return isTargetSpace && isUserSpace;
     }
 
-    /**
-     * ユーザー入力の正規化：
-     * - 改行コード（\r\n）を \n に統一
-     * - 行頭や改行直後に半角スペース2つ（"  "）を入れた場合は全角スペース1つに統一
-     * - Chromebook等のIMEのクセで行頭の最初の1打目のスペースキーが「一」等に誤変換された場合も
-     *   正規のスペースとして救済する
-     */
     function normalizeUserInput(rawText) {
       let text = rawText.replace(/\r\n/g, "\n");
       text = text.replace(/(^|\n) {2}/g, "$1 ");
-      // 行頭（または改行直後）で「一」や「ー」の直後に本文（例：「人類」「そして」等）が続く場合、
-      // IMEの1打目スペース誤変換とみなして全角スペースに補正
       text = text.replace(/(^|\n)[一ー](?=[^\s\n一ー])/g, "$1 ");
       return text;
     }
 
+    /**
+     * 余分な記号（↵）を挟まず、単純に段落ごとに1行下がる表示を生成する
+     */
     function renderInitialSampleHtml(text) {
-      let html = "";
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        if (ch === "\n") {
-          html += `<span class="newline-mark">↵</span>\n`;
-        } else {
-          html += escapeHtml(ch);
-        }
-      }
-      return html;
+      return escapeHtml(text);
     }
 
     function prepareDocument() {
@@ -957,7 +923,7 @@
         for (let i = 0; i < targetStr.length; i++) {
           const ch = targetStr[i];
           if (ch === "\n") {
-            untypedHtml += `<span class="newline-mark">↵</span>\n`;
+            untypedHtml += "\n";
           } else {
             untypedHtml += `<span class="char-untyped">${escapeHtml(ch)}</span>`;
           }
@@ -1080,13 +1046,7 @@
         const status = targetStatus[idx];
 
         if (rawCh === "\n") {
-          if (status === "correct") {
-            reviewHtml += `<span class="newline-mark-correct">↵</span>\n`;
-          } else if (status === "wrong") {
-            reviewHtml += `<span class="newline-mark-wrong">↵</span>\n`;
-          } else {
-            reviewHtml += `<span class="newline-mark">↵</span>\n`;
-          }
+          reviewHtml += "\n";
         } else {
           const ch = escapeHtml(rawCh);
           if (status === "correct") {
