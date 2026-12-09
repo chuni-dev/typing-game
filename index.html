@@ -666,6 +666,7 @@
     let targetText = "";
     let isPlaying = false;
     let isFinished = false;
+    let isComposing = false;
     let timer = null;
     let warningTimer = null;
 
@@ -707,14 +708,40 @@
       });
     });
 
+    inputEl.addEventListener("compositionstart", () => {
+      isComposing = true;
+    });
+
+    inputEl.addEventListener("compositionend", () => {
+      isComposing = false;
+    });
+
+    /**
+     * Chromebook等の日本語IME（「あ」モード）で、未変換の状態（行頭や改行直後）に
+     * スペースキーを押したとき、「一」などの意図しない変換文字が入るのを防ぎ、
+     * 確実に全角スペース（" "）を入力する処理
+     */
     inputEl.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && ["v", "c", "x"].includes(e.key.toLowerCase())) {
         e.preventDefault();
         showNoCopyWarning();
+        return;
+      }
+
+      if (e.key === " " && !isComposing && !e.isComposing && e.keyCode !== 229) {
+        const pos = inputEl.selectionStart;
+        const val = inputEl.value;
+        // カーソル位置が先頭、または直前が改行・スペースのときにスペースキーが押された場合
+        if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === " " || val[pos - 1] === " ") {
+          e.preventDefault();
+          const newVal = val.slice(0, pos) + " " + val.slice(inputEl.selectionEnd);
+          inputEl.value = newVal;
+          inputEl.selectionStart = inputEl.selectionEnd = pos + 1;
+          inputEl.dispatchEvent(new Event("input"));
+        }
       }
     });
 
-    // Escキーを押したら、同じ問題文のまま最初からやり直す
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -787,10 +814,20 @@
       return isTargetSpace && isUserSpace;
     }
 
+    /**
+     * ユーザー入力の正規化：
+     * - 改行コード（\r\n）を \n に統一
+     * - 行頭や改行直後に半角スペース2つ（"  "）を入れた場合は全角スペース1つに統一
+     * - Chromebook等のIMEのクセで行頭の最初の1打目のスペースキーが「一」等に誤変換された場合も
+     *   正規のスペースとして救済する
+     */
     function normalizeUserInput(rawText) {
-      return rawText
-        .replace(/\r\n/g, "\n")
-        .replace(/(^|\n) {2}/g, "$1 ");
+      let text = rawText.replace(/\r\n/g, "\n");
+      text = text.replace(/(^|\n) {2}/g, "$1 ");
+      // 行頭（または改行直後）で「一」や「ー」の直後に本文（例：「人類」「そして」等）が続く場合、
+      // IMEの1打目スペース誤変換とみなして全角スペースに補正
+      text = text.replace(/(^|\n)[一ー](?=[^\s\n一ー])/g, "$1 ");
+      return text;
     }
 
     function renderInitialSampleHtml(text) {
@@ -815,6 +852,7 @@
       }
 
       isFinished = false;
+      isComposing = false;
       inputEl.value = "";
       inputEl.disabled = false;
       inputEl.scrollTop = 0;
@@ -842,7 +880,6 @@
       prepareDocument();
     }
 
-    // 同じ問題文のまま最初からやり直し＆入力欄にフォーカス
     function retrySameStory() {
       resetWithCurrentStory();
       inputEl.focus();
