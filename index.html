@@ -126,7 +126,6 @@
     .no-copy-badge {
       color: #f38ba8;
     }
-    /* 問題文と解答欄で1行あたりの文字数・折り返し位置を完全に一致させる共通スタイル */
     .aligned-text-area {
       font-family: 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'Consolas', monospace;
       font-size: 18px;
@@ -505,7 +504,7 @@
 
     <div class="sample-box" id="sample-box">
       <div class="box-label">
-        <span>問題文（時間終了後に一括で正誤判定を行います）</span>
+        <span>問題文（時間終了後に打ったところまでを一括で正誤判定します）</span>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
       <div class="aligned-text-area" id="sample-text">現代の情報社会において、キーボードを用いた正確な文字入力はあらゆる作業の基礎となる重要なスキルです。</div>
@@ -548,7 +547,7 @@
       <button class="sub-btn" onclick="regenerateAndReset()">別の問題文を生成</button>
       <button class="sub-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
-      <div class="hint" id="mode-hint">※制限時間が終了すると自動で一括採点され、ミスした文字（抜け・誤字・余分）のみがカウントされます</div>
+      <div class="hint" id="mode-hint">※制限時間が終了すると、打ったところまでが自動で一括採点されます</div>
     </div>
   </div>
 
@@ -649,7 +648,7 @@
 
     let currentGrade = 2;
     let targetCharCount = 1500;
-    let gameMode = "normal"; // "normal" (1ミス -1文字) または "tournament" (1ミス -10文字)
+    let gameMode = "normal";
     let duration = 60;
     let timeLeft = 60;
     let targetText = "";
@@ -823,11 +822,12 @@
     });
 
     /**
-     * 1文字抜け・余分な入力があっても後ろの文字が連鎖ミスにならない差分採点アルゴリズム（LCSベース）
-     * - 未到達の後半部分は未入力（untyped）として扱い、ミスにしない
-     * - 入力到達範囲内での「抜け（脱字）」「余分（衍字）」「誤字（置換）」のみを1文字ずつミスとしてカウント
+     * 打ったところまでを判定に使う差分採点アルゴリズム
+     * - ユーザーが入力した文字数（＋脱字分のわずかな調整）までを照合対象とし、
+     *   未入力の後ろの文章は一切ミスにしない。
+     * - 入力途中で1文字抜けたり余分に打ったりしても、後ろの文字が連鎖ミスにならない。
      */
-    function evaluateWithAlignment(targetStr, userStr) {
+    function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
         let untypedHtml = "";
@@ -842,12 +842,12 @@
         };
       }
 
-      // ユーザーが実際に打ち進めた到達範囲（入力文字数＋バッファ分）までを照合対象とする
-      const activeTargetLen = Math.min(targetStr.length, m + 40);
-      const subTarget = targetStr.slice(0, activeTargetLen);
+      // 入力文字数 m に応じた問題文側の探索上限（途中の脱字数分だけ少し余裕を持たせる）
+      const searchLimit = Math.min(targetStr.length, m + Math.max(5, Math.ceil(m * 0.08)));
+      const subTarget = targetStr.slice(0, searchLimit);
       const n = subTarget.length;
 
-      // DPテーブル（最長共通部分列：一致文字数を最大化）
+      // DPテーブル（一致文字数が最大になる対応を探索）
       const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
       for (let i = 1; i <= n; i++) {
         const tc = subTarget[i - 1];
@@ -862,10 +862,21 @@
         }
       }
 
-      // バックトラックして、問題文の各文字・ユーザー入力の各文字の対応関係を復元
-      let i = n;
+      // ユーザーが打った最後の文字 userStr[m - 1] が問題文のどこ（endTargetLen）まで到達したかを特定
+      // 一致数が最大となる最小の i を選ぶことで、未入力の余白を一切巻き込まない
+      let bestScore = -1;
+      let endTargetLen = Math.min(n, m);
+      for (let i = 1; i <= n; i++) {
+        if (dp[i][m] > bestScore) {
+          bestScore = dp[i][m];
+          endTargetLen = i;
+        }
+      }
+
+      // 到達地点 endTargetLen と 入力末尾 m の間だけでバックトラックを実行
+      let i = endTargetLen;
       let j = m;
-      const ops = []; // { type: 'match' | 'del' | 'ins', tIdx, uIdx }
+      const ops = [];
 
       while (i > 0 || j > 0) {
         if (i > 0 && j > 0 && subTarget[i - 1] === userStr[j - 1]) {
@@ -882,34 +893,22 @@
       }
       ops.reverse();
 
-      // 最後の「一致（match）」または「余分な入力（ins）」より後ろにある subTarget 側の del は、
-      // まだ時間が足りずに打ち終えていないだけの「未入力部分」なのでミスから除外する
-      let lastEngagedOpIdx = -1;
-      for (let k = ops.length - 1; k >= 0; k--) {
-        if (ops[k].type === "match" || ops[k].type === "ins") {
-          lastEngagedOpIdx = k;
-          break;
-        }
-      }
-
       const targetStatus = new Array(targetStr.length).fill("untyped");
       let correct = 0;
       let wrong = 0;
       const missDetails = [];
 
-      // 連続する del と ins をペアにして「誤字（置換）」「抜け」「余分」をわかりやすく整理
       let k = 0;
-      while (k <= lastEngagedOpIdx) {
+      while (k < ops.length) {
         const op = ops[k];
         if (op.type === "match") {
           targetStatus[op.tIdx] = "correct";
           correct++;
           k++;
         } else {
-          // 連続する非一致ブロック（del / ins）をまとめる
           const dels = [];
           const ins = [];
-          while (k <= lastEngagedOpIdx && ops[k].type !== "match") {
+          while (k < ops.length && ops[k].type !== "match") {
             if (ops[k].type === "del") dels.push(ops[k]);
             if (ops[k].type === "ins") ins.push(ops[k]);
             k++;
@@ -929,7 +928,7 @@
               kind: "replace"
             });
           }
-          // 2. 抜け（脱字：例「こんにちは」→「こんちは」の「に」）
+          // 2. 抜け（途中の脱字）
           for (let p = pairCount; p < dels.length; p++) {
             const tIdx = dels[p].tIdx;
             targetStatus[tIdx] = "wrong";
@@ -941,7 +940,7 @@
               kind: "missing"
             });
           }
-          // 3. 余分（衍字：例「こんんにちは」の余分な「ん」）
+          // 3. 余分（余計に打った文字）
           for (let p = pairCount; p < ins.length; p++) {
             const approxPos = Math.min(targetStr.length, ins[p].tIdx + 1);
             wrong++;
@@ -955,7 +954,6 @@
         }
       }
 
-      // 問題文側のレビューHTML生成
       let reviewHtml = "";
       for (let idx = 0; idx < targetStr.length; idx++) {
         const ch = escapeHtml(targetStr[idx]);
@@ -980,11 +978,10 @@
       statusInfoEl.textContent = "状態：採点完了";
 
       const userText = inputEl.value.replace(/\r?\n/g, "");
-      const { correct, wrong, missDetails, reviewHtml } = evaluateWithAlignment(targetText, userText);
+      const { correct, wrong, missDetails, reviewHtml } = evaluateTypedRange(targetText, userText);
 
       sampleEl.innerHTML = reviewHtml;
 
-      // 通常モード：1ミスにつき1文字減点 / 大会モード：1ミスにつき10文字減点
       const penaltyPerMiss = gameMode === "tournament" ? 10 : 1;
       const penaltyChars = wrong * penaltyPerMiss;
       const effectiveChars = Math.max(0, correct - penaltyChars);
@@ -1000,7 +997,6 @@
       accuracyStatusEl.textContent = `${effectiveChars}文字 / ${roundedAcc}%`;
       accuracyStatusEl.className = "stat-value";
 
-      // 総合スコア計算（有効文字数ベース）
       const accuracyMultiplier = Math.pow(finalAcc / 100, 2);
       const rawScore = Math.round(effectiveCpm * accuracyMultiplier * 15 + effectiveChars * 2);
 
