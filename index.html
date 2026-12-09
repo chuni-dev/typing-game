@@ -344,7 +344,6 @@
       font-size: 1.95rem;
     }
     .penalty-banner {
-      display: none;
       background: rgba(243, 139, 168, 0.15);
       border: 1px solid #f38ba8;
       color: #f38ba8;
@@ -353,6 +352,11 @@
       font-size: 0.88rem;
       font-weight: bold;
       margin-bottom: 14px;
+    }
+    .penalty-banner.normal-banner {
+      background: rgba(137, 180, 250, 0.15);
+      border-color: #89b4fa;
+      color: #89b4fa;
     }
     .result-grid {
       display: grid;
@@ -478,7 +482,7 @@
 
       <div class="setting-group" id="mode-selector">
         <span class="setting-label">モード：</span>
-        <button class="selector-btn active" id="btn-mode-normal" onclick="setMode('normal')">通常モード</button>
+        <button class="selector-btn active" id="btn-mode-normal" onclick="setMode('normal')">通常モード (1ミス -1文字)</button>
         <button class="selector-btn" id="btn-mode-tournament" onclick="setMode('tournament')">大会モード (1ミス -10文字)</button>
       </div>
 
@@ -493,7 +497,7 @@
 
     <div class="doc-info">
       <span id="doc-length-info">2級 / 生成文字数：1500文字</span>
-      <span id="mode-info" class="mode-badge-normal">【通常モード】ミス減点なし</span>
+      <span id="mode-info" class="mode-badge-normal">【通常モード】1ミスにつき -1文字 減点</span>
       <span id="status-info">状態：待機中（打ち始めるとタイマー開始）</span>
     </div>
 
@@ -558,7 +562,7 @@
       <div class="score-display">総合スコア：<span id="res-score">0</span> 点</div>
 
       <div class="penalty-banner" id="res-penalty-banner">
-        大会モードペナルティ：ミス 0文字 × 10文字 ＝ -0文字 減点
+        減点内訳：ミス 0文字 × 1文字 ＝ -0文字 マイナス
       </div>
 
       <div class="result-grid">
@@ -643,7 +647,7 @@
 
     let currentGrade = 2;
     let targetCharCount = 1500;
-    let gameMode = "normal"; // "normal" または "tournament"
+    let gameMode = "normal"; // "normal" (1ミス -1文字) または "tournament" (1ミス -10文字)
     let duration = 60;
     let timeLeft = 60;
     let targetText = "";
@@ -720,7 +724,7 @@
       if (mode === "normal") {
         normalBtn.classList.add("active");
         tourneyBtn.classList.remove("tournament-active");
-        modeInfoEl.textContent = "【通常モード】ミス減点なし";
+        modeInfoEl.textContent = "【通常モード】1ミスにつき -1文字 減点";
         modeInfoEl.className = "mode-badge-normal";
         inputBoxEl.classList.remove("tournament-border");
       } else {
@@ -867,8 +871,9 @@
 
       sampleEl.innerHTML = reviewHtml;
 
-      // 大会モードは1ミスにつき10文字分マイナス（最低0文字）
-      const penaltyChars = gameMode === "tournament" ? wrong * 10 : 0;
+      // 通常モード：1ミスにつき1文字減点 / 大会モード：1ミスにつき10文字減点
+      const penaltyPerMiss = gameMode === "tournament" ? 10 : 1;
+      const penaltyChars = wrong * penaltyPerMiss;
       const effectiveChars = Math.max(0, correct - penaltyChars);
 
       const elapsedSec = Math.max(1, duration - timeLeft);
@@ -904,12 +909,13 @@
       if (gameMode === "tournament") {
         modeTagEl.textContent = "大会モード (1ミス -10文字)";
         modeTagEl.className = "res-tag tournament";
-        penaltyBannerEl.style.display = "block";
+        penaltyBannerEl.className = "penalty-banner";
         penaltyBannerEl.textContent = `大会モード減点：ミス ${wrong}文字 × 10文字 ＝ -${penaltyChars}文字 マイナス`;
       } else {
-        modeTagEl.textContent = "通常モード";
+        modeTagEl.textContent = "通常モード (1ミス -1文字)";
         modeTagEl.className = "res-tag";
-        penaltyBannerEl.style.display = "none";
+        penaltyBannerEl.className = "penalty-banner normal-banner";
+        penaltyBannerEl.textContent = `通常モード減点：ミス ${wrong}文字 × 1文字 ＝ -${penaltyChars}文字 マイナス`;
       }
 
       const rankEl = document.getElementById("res-rank");
@@ -919,7 +925,7 @@
       document.getElementById("res-score").textContent = rawScore.toLocaleString();
       document.getElementById("res-effective").textContent = `${effectiveChars} 文字`;
       document.getElementById("res-correct").textContent = `${correct} / ${targetText.length} 文字`;
-      document.getElementById("res-wrong").textContent = gameMode === "tournament" ? `${wrong} 文字 (-${penaltyChars})` : `${wrong} 文字`;
+      document.getElementById("res-wrong").textContent = `${wrong} 文字 (-${penaltyChars})`;
       document.getElementById("res-acc").textContent = `${roundedAcc} %`;
       document.getElementById("res-cpm").textContent = `${effectiveCpm} 文字/分`;
       document.getElementById("res-time").textContent = `${Math.round(duration / 60)} 分`;
