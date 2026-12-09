@@ -249,7 +249,7 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
     .main-btn {
@@ -539,7 +539,7 @@
       <textarea
         id="user-input"
         class="aligned-text-area"
-        placeholder="ここをクリックして最初のスペースから打ち始めるとタイマーがスタートします（全角・半角どちらのスペースでもOK／改行はEnter）"
+        placeholder="ここをクリックして最初のスペースから打ち始めるとタイマーがスタートします（Escキーでいつでも最初からやり直し）"
         spellcheck="false"
         autocomplete="off"
       ></textarea>
@@ -566,10 +566,11 @@
 
     <div class="controls">
       <button class="main-btn" onclick="manualStart()">スタート（入力欄にフォーカス）</button>
+      <button class="sub-btn" onclick="retrySameStory()">最初からやり直し (Esc)</button>
       <button class="sub-btn" onclick="switchToNextStory()">別の長文テーマに変更</button>
       <button class="sub-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
-      <div class="hint" id="mode-hint">※制限時間が終了すると、打ったところまでが自動で一括採点されます</div>
+      <div class="hint" id="mode-hint">※制限時間終了で自動採点 ／ Escキーを押すといつでも同じ問題文の最初からやり直せます</div>
     </div>
   </div>
 
@@ -607,6 +608,7 @@
 
       <div class="result-actions">
         <button class="review-btn" onclick="closeResultForReview()">問題文で全体の正誤を確認する</button>
+        <button class="review-btn" onclick="retrySameStory()">同じ問題でもう一度やり直す (Esc)</button>
         <button class="action-btn" onclick="closeResultAndRestart()">別の長文テーマで再挑戦</button>
       </div>
     </div>
@@ -712,6 +714,14 @@
       }
     });
 
+    // Escキーを押したら、同じ問題文のまま最初からやり直す
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        retrySameStory();
+      }
+    });
+
     function formatTime(sec) {
       const m = Math.floor(sec / 60).toString().padStart(2, "0");
       const s = (sec % 60).toString().padStart(2, "0");
@@ -770,11 +780,6 @@
       return ch;
     }
 
-    /**
-     * スペース判定の統一ルール：
-     * 全角スペース（" "）と半角スペース（" "）を同じ「スペース」として扱い、
-     * どちらで入力しても正解にする
-     */
     function isSameChar(targetCh, userCh) {
       if (targetCh === userCh) return true;
       const isTargetSpace = targetCh === " " || targetCh === " ";
@@ -782,12 +787,6 @@
       return isTargetSpace && isUserSpace;
     }
 
-    /**
-     * ユーザー入力の正規化：
-     * - 改行コード（\r\n）を \n に統一
-     * - 行頭や改行直後に半角スペース2つ（"  "）で1文字分字下げした場合は、
-     *   全角スペース1文字分（" "）とみなして余分な1ミスにならないようにする
-     */
     function normalizeUserInput(rawText) {
       return rawText
         .replace(/\r\n/g, "\n")
@@ -818,6 +817,7 @@
       isFinished = false;
       inputEl.value = "";
       inputEl.disabled = false;
+      inputEl.scrollTop = 0;
       sampleEl.innerHTML = renderInitialSampleHtml(targetText);
       sampleEl.scrollTop = 0;
 
@@ -840,6 +840,12 @@
       timeEl.textContent = formatTime(timeLeft);
       resultOverlay.style.display = "none";
       prepareDocument();
+    }
+
+    // 同じ問題文のまま最初からやり直し＆入力欄にフォーカス
+    function retrySameStory() {
+      resetWithCurrentStory();
+      inputEl.focus();
     }
 
     function switchToNextStory() {
