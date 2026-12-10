@@ -20,10 +20,7 @@
       --accent-yellow: #f9e2af;
       --accent-peach: #fab387;
 
-      /* Windows / Mac / Linux / ChromeOS すべてで自然に表示されるUIフォント */
       --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Segoe UI', sans-serif;
-
-      /* 全OSで全角2:半角1の比率が揃う日本語等幅フォントスタック */
       --font-mono: 'BIZ UDGothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'MS Gothic', 'IPAGothic', 'Menlo', 'Consolas', monospace;
     }
 
@@ -232,7 +229,7 @@
       background: linear-gradient(90deg, var(--accent-peach), var(--accent-red));
     }
 
-    /* 問題文・解答欄（全OS等幅フォント・統一スクロールバー） */
+    /* 問題文・解答欄 */
     .sample-box {
       background: var(--bg-panel);
       padding: 16px 20px;
@@ -252,7 +249,42 @@
       margin-bottom: 8px;
       font-weight: bold;
       flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .box-label-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* 問題文横のインラインタイマー */
+    .inline-timer-badge {
+      display: inline-flex;
+      align-items: center;
       gap: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent-blue);
+      color: var(--accent-blue);
+      padding: 3px 11px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      font-variant-numeric: tabular-nums;
+      transition: all 0.2s ease;
+    }
+
+    .inline-timer-badge.running {
+      border-color: var(--accent-yellow);
+      color: var(--accent-yellow);
+      background: rgba(249, 226, 175, 0.12);
+    }
+
+    .inline-timer-badge.urgent {
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      background: rgba(243, 139, 168, 0.18);
     }
 
     .no-copy-badge {
@@ -377,6 +409,7 @@
       font-size: 1.15rem;
       font-weight: bold;
       color: var(--accent-yellow);
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-hidden {
@@ -740,7 +773,10 @@
 
     <div class="sample-box" id="sample-box">
       <div class="box-label">
-        <span>問題文（段落冒頭1文字空き・改行あり）</span>
+        <div class="box-label-left">
+          <span>問題文（段落冒頭1文字空き・改行あり）</span>
+          <span class="inline-timer-badge" id="inline-timer-badge">⏱ 残り時間 <span id="inline-time">01:00</span></span>
+        </div>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
       <div class="aligned-text-area" id="sample-text">問題データを読み込んでいます...</div>
@@ -835,7 +871,6 @@
   <script>
     const FULLWIDTH_SPACE = "\u3000";
 
-    // Windows / Mac / Linux / Chromebook で直接開いた場合でも動作する内蔵問題データ
     const FALLBACK_ARTICLES = [
       {
         title: "日本の四季と伝統文化の継承",
@@ -887,6 +922,8 @@
     const inputBoxEl = document.getElementById("input-box");
     const inputEl = document.getElementById("user-input");
     const timeEl = document.getElementById("time");
+    const inlineTimeEl = document.getElementById("inline-time");
+    const inlineTimerBadgeEl = document.getElementById("inline-timer-badge");
     const docLengthInfoEl = document.getElementById("doc-length-info");
     const modeInfoEl = document.getElementById("mode-info");
     const statusInfoEl = document.getElementById("status-info");
@@ -899,10 +936,24 @@
     const warningToastEl = document.getElementById("warning-toast");
     const resultOverlay = document.getElementById("result-overlay");
 
-    // どのOSのUTF-8文字列でも比較ズレが起きないようNFC正規化＆改行統一
     function normalizeUnicodeAndNewlines(str) {
       let text = typeof str.normalize === "function" ? str.normalize("NFC") : str;
       return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    }
+
+    function updateTimerDisplay() {
+      const formatted = formatTime(timeLeft);
+      timeEl.textContent = formatted;
+      inlineTimeEl.textContent = formatted;
+
+      inlineTimerBadgeEl.classList.remove("running", "urgent");
+      if (isPlaying) {
+        if (timeLeft <= 10) {
+          inlineTimerBadgeEl.classList.add("urgent");
+        } else {
+          inlineTimerBadgeEl.classList.add("running");
+        }
+      }
     }
 
     async function loadArticlesData() {
@@ -921,7 +972,6 @@
         initThemeDropdown();
         prepareDocument();
       } catch (err) {
-        // file:// で直接開かれた場合など、fetch不可の環境では内蔵データで自動起動
         LONG_ARTICLES = FALLBACK_ARTICLES;
         dataBannerEl.style.display = "flex";
         mainTitleEl.textContent = `日本語長文タイピング検定（内蔵${LONG_ARTICLES.length}問）`;
@@ -990,7 +1040,6 @@
       });
     });
 
-    // Windows / Mac / Linux / Chromebook 共通IMEハンドリング
     inputEl.addEventListener("compositionstart", () => {
       isComposing = true;
       if (!isPlaying && !isFinished && timeLeft === duration) {
@@ -1005,14 +1054,12 @@
     });
 
     inputEl.addEventListener("keydown", (e) => {
-      // Windows (Ctrl) / Mac (Command) のコピー・ペースト・カット禁止
       if ((e.ctrlKey || e.metaKey) && ["v", "c", "x"].includes(e.key.toLowerCase())) {
         e.preventDefault();
         showNoCopyWarning();
         return;
       }
 
-      // IME変換中でないときのEscキーでやり直し
       if (e.key === "Escape" && !e.isComposing && !isComposing && e.keyCode !== 229) {
         e.preventDefault();
         retrySameStory();
@@ -1068,7 +1115,7 @@
       if (isPlaying) return;
       duration = sec;
       timeLeft = sec;
-      timeEl.textContent = formatTime(timeLeft);
+      updateTimerDisplay();
       document.querySelectorAll("#time-selector .selector-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
     }
@@ -1093,7 +1140,6 @@
       return isTargetSpace && isUserSpace;
     }
 
-    // 入力テキストの正規化（全OSの改行統一・Mac等のNFD濁点統合・行頭半角スペースの全角化）
     function normalizeUserInput(rawText) {
       let text = normalizeUnicodeAndNewlines(rawText);
       text = text.replace(/(^|\n) +/g, (match, p1) => p1 + FULLWIDTH_SPACE.repeat(match.length - p1.length));
@@ -1135,6 +1181,7 @@
       statusInfoEl.textContent = "状態：待機中（打ち始めるとタイマー開始）";
       typedLengthEl.textContent = "0";
       progressFillEl.style.width = "0%";
+      updateTimerDisplay();
 
       judgeStatusEl.textContent = "終了後に採点";
       judgeStatusEl.className = "stat-value stat-hidden";
@@ -1148,7 +1195,7 @@
       clearInterval(timer);
       isPlaying = false;
       timeLeft = duration;
-      timeEl.textContent = formatTime(timeLeft);
+      updateTimerDisplay();
       resultOverlay.style.display = "none";
       prepareDocument();
     }
@@ -1185,13 +1232,14 @@
     function startTimer() {
       if (isPlaying || isFinished || LONG_ARTICLES.length === 0) return;
       isPlaying = true;
+      updateTimerDisplay();
       statusInfoEl.textContent = "状態：計測中（正誤判定は終了後に一括表示）";
       finishEarlyBtn.style.display = "inline-block";
 
       clearInterval(timer);
       timer = setInterval(() => {
         timeLeft--;
-        timeEl.textContent = formatTime(timeLeft);
+        updateTimerDisplay();
         if (timeLeft <= 0) {
           finishAndGrade();
         }
@@ -1241,7 +1289,6 @@
       syncSampleScroll();
     });
 
-    // DPアライメントによる一括採点
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
@@ -1381,6 +1428,7 @@
       isFinished = true;
       isComposing = false;
       clearInterval(timer);
+      updateTimerDisplay();
       inputEl.disabled = true;
       finishEarlyBtn.style.display = "none";
       statusInfoEl.textContent = "状態：採点完了";
