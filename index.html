@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>日本語長文タイピング検定（全50問・1級〜3級・通常／大会モード対応）</title>
+  <title>日本語長文タイピング検定（全OS対応・1級〜3級・通常／大会モード）</title>
   <style>
     :root {
       --bg-base: #11111b;
@@ -19,6 +19,12 @@
       --accent-red: #f38ba8;
       --accent-yellow: #f9e2af;
       --accent-peach: #fab387;
+
+      /* Windows / Mac / Linux / ChromeOS すべてで自然に表示されるUIフォント */
+      --font-ui: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', 'Noto Sans CJK JP', 'Segoe UI', sans-serif;
+
+      /* 全OSで全角2:半角1の比率が揃う日本語等幅フォントスタック */
+      --font-mono: 'BIZ UDGothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'MS Gothic', 'IPAGothic', 'Menlo', 'Consolas', monospace;
     }
 
     * {
@@ -26,7 +32,7 @@
     }
 
     body {
-      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      font-family: var(--font-ui);
       background-color: var(--bg-base);
       color: var(--text-main);
       display: flex;
@@ -36,6 +42,7 @@
       min-height: 100vh;
       margin: 0;
       padding: 16px;
+      -webkit-font-smoothing: antialiased;
     }
 
     .container {
@@ -53,7 +60,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
       gap: 12px;
       padding-bottom: 12px;
@@ -61,10 +68,10 @@
     }
 
     h1 {
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       margin: 0;
       color: var(--accent-blue);
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
     }
 
     .theme-selector-wrap {
@@ -75,6 +82,7 @@
     }
 
     .theme-select {
+      font-family: var(--font-ui);
       font-size: 0.88rem;
       color: var(--accent-yellow);
       background: var(--bg-panel);
@@ -82,15 +90,46 @@
       border-radius: 8px;
       border: 1px solid var(--border-color);
       font-weight: bold;
-      max-width: 400px;
+      max-width: 360px;
       cursor: pointer;
       outline: none;
-      transition: border-color 0.15s;
     }
 
     .theme-select:focus,
     .theme-select:hover {
       border-color: var(--accent-blue);
+    }
+
+    .file-load-btn {
+      font-size: 0.8rem;
+      color: var(--text-main);
+      background: var(--bg-card);
+      padding: 7px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .file-load-btn:hover {
+      background: #45475a;
+    }
+
+    /* データソース通知バナー */
+    .data-banner {
+      display: none;
+      background: rgba(249, 226, 175, 0.12);
+      border: 1px solid rgba(249, 226, 175, 0.45);
+      color: var(--accent-yellow);
+      font-size: 0.82rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     /* 設定バー */
@@ -122,6 +161,7 @@
     }
 
     .selector-btn {
+      font-family: var(--font-ui);
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border-color);
@@ -192,7 +232,7 @@
       background: linear-gradient(90deg, var(--accent-peach), var(--accent-red));
     }
 
-    /* 問題文・解答欄共通 */
+    /* 問題文・解答欄（全OS等幅フォント・統一スクロールバー） */
     .sample-box {
       background: var(--bg-panel);
       padding: 16px 20px;
@@ -211,6 +251,8 @@
       color: var(--accent-blue);
       margin-bottom: 8px;
       font-weight: bold;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .no-copy-badge {
@@ -221,7 +263,7 @@
     }
 
     .aligned-text-area {
-      font-family: 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', 'Source Han Code JP', 'Consolas', monospace;
+      font-family: var(--font-mono);
       font-size: 18px;
       line-height: 1.85;
       letter-spacing: 0;
@@ -229,6 +271,8 @@
       word-break: break-all;
       overflow-wrap: break-word;
       width: 100%;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-color) transparent;
     }
 
     #sample-text {
@@ -242,13 +286,13 @@
 
     #sample-text::-webkit-scrollbar,
     #user-input::-webkit-scrollbar {
-      width: 8px;
+      width: 10px;
     }
 
     #sample-text::-webkit-scrollbar-thumb,
     #user-input::-webkit-scrollbar-thumb {
       background: var(--border-color);
-      border-radius: 4px;
+      border-radius: 5px;
     }
 
     .char-correct {
@@ -302,10 +346,10 @@
     #user-input::placeholder {
       color: var(--text-muted);
       font-size: 14.5px;
-      font-family: 'Segoe UI', 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+      font-family: var(--font-ui);
     }
 
-    /* リアルタイムスコアパネル */
+    /* スコアパネル */
     .stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -351,6 +395,7 @@
     }
 
     .main-btn {
+      font-family: var(--font-ui);
       background: var(--accent-green);
       color: var(--bg-base);
       border: none;
@@ -367,6 +412,7 @@
     }
 
     .sub-btn {
+      font-family: var(--font-ui);
       background: var(--bg-card);
       color: var(--text-main);
       border: 1px solid var(--border-color);
@@ -607,6 +653,7 @@
     }
 
     .action-btn {
+      font-family: var(--font-ui);
       padding: 11px 24px;
       font-size: 0.94rem;
       border: none;
@@ -622,6 +669,7 @@
     }
 
     .review-btn {
+      font-family: var(--font-ui);
       padding: 11px 20px;
       font-size: 0.92rem;
       border: 1px solid var(--border-color);
@@ -644,9 +692,17 @@
       <div class="theme-selector-wrap">
         <span class="setting-label">問題選択：</span>
         <select id="theme-select" class="theme-select" onchange="selectStoryByIndex(this.value)">
-          <option value="0">問題データを読み込み中...</option>
+          <option value="0">読み込み中...</option>
         </select>
+        <label class="file-load-btn" title="手元の articles.json ファイルを直接読み込みます">
+          JSON読込
+          <input type="file" id="json-file-input" accept=".json,application/json" style="display:none;" onchange="handleManualJsonUpload(event)">
+        </label>
       </div>
+    </div>
+
+    <div class="data-banner" id="data-banner">
+      <span>※ローカルファイル直接起動（file://）のため内蔵問題データで動作中です。外部の articles.json を使う場合は右上の「JSON読込」ボタンから選択できます。</span>
     </div>
 
     <div class="settings-bar">
@@ -692,7 +748,8 @@
 
     <div class="input-box" id="input-box">
       <div class="box-label">
-        <span>解答欄（最初の1文字スペースと改行も問題文通りに入力してください）</span>
+        <span>解答欄（段落冒頭のスペースと改行も問題文通りに入力してください）</span>
+        <span style="color:#a6adc8; font-weight:normal;">※半角スペース・全角スペースどちらでも自動判定</span>
       </div>
       <textarea
         id="user-input"
@@ -700,7 +757,8 @@
         placeholder="ここをクリックして最初のスペースから打ち始めるとタイマーがスタートします（Escキーでいつでも最初からやり直し）"
         spellcheck="false"
         autocomplete="off"
-        disabled
+        autocorrect="off"
+        autocapitalize="off"
       ></textarea>
     </div>
 
@@ -777,6 +835,36 @@
   <script>
     const FULLWIDTH_SPACE = "\u3000";
 
+    // Windows / Mac / Linux / Chromebook で直接開いた場合でも動作する内蔵問題データ
+    const FALLBACK_ARTICLES = [
+      {
+        title: "日本の四季と伝統文化の継承",
+        paragraphs: [
+          " 日本列島は南北に長く伸びており、四季の移り変わりが極めて明瞭であるという地理的な特徴を持っています。春には桜の花が咲き誇り、夏には緑豊かな山々や青い海が輝き、秋には紅葉が山肌を鮮やかに染め上げ、冬には雪化粧をした静寂の風景が広がります。こうした季節ごとの自然の変化は、古くから日本人の美意識や生活様式に深い影響を与えてきました。",
+          " たとえば、和歌や俳句といった伝統的な文芸においては、季節を表す季語が重要な役割を果たしています。わずかな言葉の中に自然の情景や心の動きを凝縮する表現技法は、自然と共生してきた日本人ならではの感性の結晶と言えるでしょう。また、茶道や華道などの伝統芸能においても、その時期に最も美しい花や道具を選ぶことで、一期一会の空間を演出し、訪れる人々に季節の移ろいを感じさせる工夫が凝らされています。",
+          " 食文化の面でも、旬の食材を大切にする習慣が根付いています。春には山菜や筍、夏には鮎や夏野菜、秋には新米や松茸、冬には寒ブリや鍋料理など、その季節に最も栄養価が高く美味しいものを味わうことは、健康を保つ知恵でもありました。さらに、和菓子の世界では、季節の草花や風物詩をかたどった繊細な意匠が作られ、視覚と味覚の両方で四季を楽しむ文化が育まれました。",
+          " 現代社会においては、都市化の進展や技術の革新により、冷暖房の完備された室内で一年中快適に過ごすことが可能になりました。しかし、どれほど生活が便利になっても、自然のリズムに耳を傾け、先人たちが築き上げてきた文化や知恵を次世代へと受け継いでいくことは、私たちの心を豊かに保つうえで欠かせない大切な営みなのです。"
+        ]
+      },
+      {
+        title: "デジタル社会における情報リテラシーと創造性",
+        paragraphs: [
+          " 情報通信技術の急速な発展に伴い、私たちの日常生活やビジネスの現場は劇的な変化を遂げました。スマートフォンやパソコンを通じて、世界中の膨大な情報に瞬時にアクセスできる環境が整い、遠隔地にいる人々ともリアルタイムで意見を交わすことが当たり前となっています。このような時代において、単に機器を操作する技術だけでなく、情報を正しく見極め活用する情報リテラシーの重要性が高まっています。",
+          " インターネット上には信頼性の高い学術的な知見や公的機関の発表がある一方で、根拠の不確かな噂や意図的に操作された情報も混在しています。受け取った情報を鵜呑みにせず、発信元は信頼できるか、複数の異なる視点から裏付けが取れているか、いつの時点のデータであるかを冷静に確認する習慣を身につけることが求められます。批判的思考力を持って情報と向き合う姿勢こそが、誤った判断を防ぐ最大の防御策となります。",
+          " 同時に、定型的な作業やデータ処理の多くが自動化される現代では、人間にしか発揮できない創造性や共感力の価値がいっそう際立っています。既存の知識を組み合わせて新しいアイデアを生み出す力、相手の立場や感情を深く理解して信頼関係を築く力、そして複雑な課題に対して柔軟に解決策を模索する力は、これからの社会を切り拓く原動力となります。",
+          " 正確なタイピングスキルを磨くこともまた、自分の思考を滞りなくデジタル空間へと出力するための基礎体力と言えます。キーボードを見ずに正確な文章を素早く入力できるようになれば、指先の操作に意識を奪われることなく、文章の構成や表現の工夫、論理の組み立てに集中することができるようになります。日々の地道な練習を通じて基礎を固め、豊かな表現力を養っていきましょう。"
+        ]
+      },
+      {
+        title: "読書がもたらす思考の深化と対話の力",
+        paragraphs: [
+          " 一冊の本を開くことは、時代や国境を越えて著者の思考と深く対話する静かな旅の始まりです。短い文章や断片的な情報が次々と流れていく現代のメディア環境とは異なり、書籍には筆者が長い時間をかけて推敲を重ねた論理の展開や、緻密な描写が体系的に収められています。腰を据えて一文一文を丁寧に読み進める経験は、集中力と読解力を着実に鍛えてくれます。",
+          " 物語や小説を読む際には、登場人物の喜びや葛藤を自分自身の体験のように追体験することで、他者の痛みを想像する力が育まれます。自分とは異なる時代や環境で生きる人々の価値観に触れることは、固定観念を解きほぐし、多様な生き方を認め合う寛容な心を養うきっかけにもなります。また、歴史書や科学書などの専門書からは、先人たちが直面した困難とそれを乗り越えた知恵を学ぶことができます。",
+          " さらに、読書によって得られた知識や感動を、自分の言葉で要約したり感想として書き留めたりすることで、理解はより確かなものへと定着します。他者の優れた文章表現に触れることは、語彙力を豊かにするだけでなく、相手に伝わりやすい文章構造を自然と身につける最良の学習法でもあります。良書との出会いを大切にし、日々の生活の中に静かな読書の時間を確保することは、生涯にわたって学び続けるための確かな土台となるでしょう。"
+        ]
+      }
+    ];
+
     let LONG_ARTICLES = [];
     let currentStoryIndex = 0;
     let currentGrade = 2;
@@ -793,6 +881,7 @@
 
     const mainTitleEl = document.getElementById("main-title");
     const themeSelectEl = document.getElementById("theme-select");
+    const dataBannerEl = document.getElementById("data-banner");
     const sampleBoxEl = document.getElementById("sample-box");
     const sampleEl = document.getElementById("sample-text");
     const inputBoxEl = document.getElementById("input-box");
@@ -810,9 +899,15 @@
     const warningToastEl = document.getElementById("warning-toast");
     const resultOverlay = document.getElementById("result-overlay");
 
+    // どのOSのUTF-8文字列でも比較ズレが起きないようNFC正規化＆改行統一
+    function normalizeUnicodeAndNewlines(str) {
+      let text = typeof str.normalize === "function" ? str.normalize("NFC") : str;
+      return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    }
+
     async function loadArticlesData() {
       try {
-        const response = await fetch("./articles.json");
+        const response = await fetch("./articles.json", { cache: "no-store" });
         if (!response.ok) {
           throw new Error(`HTTPエラー: ${response.status}`);
         }
@@ -821,14 +916,42 @@
           throw new Error("問題データが空です");
         }
         LONG_ARTICLES = data;
+        dataBannerEl.style.display = "none";
         mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問収録）`;
         initThemeDropdown();
         prepareDocument();
       } catch (err) {
-        console.error(err);
-        sampleEl.innerHTML = `<span style="color:#f38ba8;">問題データ（articles.json）の読み込みに失敗しました。<br>HTMLファイルと同じフォルダに articles.json を配置し、ローカルサーバー（VS Code Live Server など）経由で開いてください。</span>`;
-        statusInfoEl.textContent = "状態：データ読み込みエラー";
+        // file:// で直接開かれた場合など、fetch不可の環境では内蔵データで自動起動
+        LONG_ARTICLES = FALLBACK_ARTICLES;
+        dataBannerEl.style.display = "flex";
+        mainTitleEl.textContent = `日本語長文タイピング検定（内蔵${LONG_ARTICLES.length}問）`;
+        initThemeDropdown();
+        prepareDocument();
       }
+    }
+
+    function handleManualJsonUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed) || parsed.length === 0 || !parsed[0].paragraphs) {
+            throw new Error("JSONの形式が正しくありません");
+          }
+          LONG_ARTICLES = parsed;
+          currentStoryIndex = 0;
+          dataBannerEl.style.display = "none";
+          mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問収録）`;
+          initThemeDropdown();
+          resetWithCurrentStory();
+        } catch (err) {
+          alert("選択されたJSONファイルの読み込みに失敗しました。\nタイトル(title)と段落配列(paragraphs)を含むJSONを選択してください。");
+        }
+      };
+      reader.readAsText(file, "UTF-8");
+      event.target.value = "";
     }
 
     function initThemeDropdown() {
@@ -867,9 +990,12 @@
       });
     });
 
-    // IME変換状態の管理
+    // Windows / Mac / Linux / Chromebook 共通IMEハンドリング
     inputEl.addEventListener("compositionstart", () => {
       isComposing = true;
+      if (!isPlaying && !isFinished && timeLeft === duration) {
+        startTimer();
+      }
     });
 
     inputEl.addEventListener("compositionend", () => {
@@ -879,33 +1005,22 @@
     });
 
     inputEl.addEventListener("keydown", (e) => {
+      // Windows (Ctrl) / Mac (Command) のコピー・ペースト・カット禁止
       if ((e.ctrlKey || e.metaKey) && ["v", "c", "x"].includes(e.key.toLowerCase())) {
         e.preventDefault();
         showNoCopyWarning();
         return;
       }
 
-      // IME変換中はスペースキーに干渉しない
-      if (e.isComposing || isComposing || e.keyCode === 229) {
-        return;
-      }
-
-      // 英数入力モードで文頭・改行直後にスペースが押された場合、全角スペースを自動挿入
-      if (e.key === " " || e.code === "Space") {
-        const pos = inputEl.selectionStart;
-        const val = inputEl.value;
-        if (pos === 0 || val[pos - 1] === "\n" || val[pos - 1] === FULLWIDTH_SPACE || val[pos - 1] === " ") {
-          e.preventDefault();
-          const newVal = val.slice(0, pos) + FULLWIDTH_SPACE + val.slice(inputEl.selectionEnd);
-          inputEl.value = newVal;
-          inputEl.selectionStart = inputEl.selectionEnd = pos + 1;
-          inputEl.dispatchEvent(new Event("input"));
-        }
+      // IME変換中でないときのEscキーでやり直し
+      if (e.key === "Escape" && !e.isComposing && !isComposing && e.keyCode !== 229) {
+        e.preventDefault();
+        retrySameStory();
       }
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
+      if (e.key === "Escape" && document.activeElement !== inputEl) {
         e.preventDefault();
         retrySameStory();
       }
@@ -967,7 +1082,7 @@
 
     function formatCharForDisplay(ch) {
       if (ch === "\n") return "(改行)";
-      if (ch === FULLWIDTH_SPACE || ch === " ") return "(全角スペース)";
+      if (ch === FULLWIDTH_SPACE || ch === " ") return "(スペース)";
       return ch;
     }
 
@@ -978,15 +1093,15 @@
       return isTargetSpace && isUserSpace;
     }
 
-    // 改行コードの統一および段落冒頭の半角スペースを全角スペースへ正規化
+    // 入力テキストの正規化（全OSの改行統一・Mac等のNFD濁点統合・行頭半角スペースの全角化）
     function normalizeUserInput(rawText) {
-      let text = rawText.replace(/\r\n/g, "\n");
+      let text = normalizeUnicodeAndNewlines(rawText);
       text = text.replace(/(^|\n) +/g, (match, p1) => p1 + FULLWIDTH_SPACE.repeat(match.length - p1.length));
       return text;
     }
 
     function buildExactTargetText(article, desiredLength) {
-      const baseText = article.paragraphs.join("\n");
+      const baseText = normalizeUnicodeAndNewlines(article.paragraphs.join("\n"));
       if (!baseText) return "";
 
       let combined = baseText;
@@ -1091,7 +1206,7 @@
 
       const lineHeightPx = 18 * 1.85;
       const charsPerLine = Math.max(1, Math.floor(inputEl.clientWidth / 18));
-      const lines = inputEl.value.replace(/\r\n/g, "\n").split("\n");
+      const lines = normalizeUnicodeAndNewlines(inputEl.value).split("\n");
       let totalVisualLines = 0;
 
       for (let i = 0; i < lines.length; i++) {
@@ -1116,7 +1231,9 @@
       if (!isPlaying && !isFinished && timeLeft === duration && inputEl.value.length > 0) {
         startTimer();
       }
-      updateTypedCount();
+      if (!isComposing) {
+        updateTypedCount();
+      }
       syncSampleScroll();
     });
 
@@ -1124,7 +1241,7 @@
       syncSampleScroll();
     });
 
-    // DPアライメントによる一括採点（1文字ズレによる連鎖ミス防止）
+    // DPアライメントによる一括採点
     function evaluateTypedRange(targetStr, userStr) {
       const m = userStr.length;
       if (m === 0) {
@@ -1262,6 +1379,7 @@
       if (LONG_ARTICLES.length === 0) return;
       isPlaying = false;
       isFinished = true;
+      isComposing = false;
       clearInterval(timer);
       inputEl.disabled = true;
       finishEarlyBtn.style.display = "none";
