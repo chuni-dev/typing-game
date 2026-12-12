@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>日本語長文タイピング検定（全OS対応・1級〜3級・通常／大会モード）</title>
+  <title>日本語長文タイピング検定（難易度別・通常／大会モード）</title>
   <style>
     :root {
       --bg-base: #11111b;
@@ -111,22 +111,6 @@
 
     .file-load-btn:hover {
       background: #45475a;
-    }
-
-    /* データソース通知バナー */
-    .data-banner {
-      display: none;
-      background: rgba(249, 226, 175, 0.12);
-      border: 1px solid rgba(249, 226, 175, 0.45);
-      color: var(--accent-yellow);
-      font-size: 0.82rem;
-      padding: 8px 14px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      flex-wrap: wrap;
     }
 
     /* 設定バー */
@@ -734,16 +718,12 @@
       </div>
     </div>
 
-    <div class="data-banner" id="data-banner">
-      <span>※ローカルファイル直接起動（file://）のため内蔵問題データで動作中です。外部の articles.json を使う場合は右上の「JSON読込」ボタンから選択できます。</span>
-    </div>
-
     <div class="settings-bar">
-      <div class="setting-group" id="grade-selector">
-        <span class="setting-label">級：</span>
-        <button class="selector-btn" onclick="setGrade(1, 2000, this)">1級 (2000文字)</button>
-        <button class="selector-btn active" onclick="setGrade(2, 1500, this)">2級 (1500文字)</button>
-        <button class="selector-btn" onclick="setGrade(3, 1000, this)">3級 (1000文字)</button>
+      <div class="setting-group" id="difficulty-selector">
+        <span class="setting-label">難易度：</span>
+        <button class="selector-btn" id="btn-diff-beginner" onclick="setDifficulty('beginner', this)">初級 (約650文字)</button>
+        <button class="selector-btn active" id="btn-diff-intermediate" onclick="setDifficulty('intermediate', this)">中級 (約1150文字)</button>
+        <button class="selector-btn" id="btn-diff-advanced" onclick="setDifficulty('advanced', this)">上級 (約2050文字)</button>
       </div>
 
       <div class="setting-group" id="mode-selector">
@@ -754,15 +734,15 @@
 
       <div class="setting-group" id="time-selector">
         <span class="setting-label">時間：</span>
-        <button class="selector-btn active" onclick="setDuration(60, this)">1分</button>
+        <button class="selector-btn" onclick="setDuration(60, this)">1分</button>
         <button class="selector-btn" onclick="setDuration(180, this)">3分</button>
         <button class="selector-btn" onclick="setDuration(300, this)">5分</button>
-        <button class="selector-btn" onclick="setDuration(600, this)">10分</button>
+        <button class="selector-btn active" onclick="setDuration(600, this)">10分</button>
       </div>
     </div>
 
     <div class="doc-info">
-      <span id="doc-length-info">2級 / 課題文字数：1500文字</span>
+      <span id="doc-length-info">難易度：中級 / 課題文字数：1150文字</span>
       <span id="mode-info" class="mode-badge-normal">【通常モード】1ミスにつき -1文字 減点</span>
       <span id="status-info">状態：待機中（打ち始めるとタイマー開始）</span>
     </div>
@@ -775,7 +755,7 @@
       <div class="box-label">
         <div class="box-label-left">
           <span>問題文（段落冒頭1文字空き・改行あり）</span>
-          <span class="inline-timer-badge" id="inline-timer-badge">⏱ 残り時間 <span id="inline-time">01:00</span></span>
+          <span class="inline-timer-badge" id="inline-timer-badge">⏱ 残り時間 <span id="inline-time">10:00</span></span>
         </div>
         <span class="no-copy-badge">※コピー＆ペースト禁止</span>
       </div>
@@ -801,11 +781,11 @@
     <div class="stats">
       <div>
         <div class="stat-label">残り時間</div>
-        <div class="stat-value"><span id="time">01:00</span></div>
+        <div class="stat-value"><span id="time">10:00</span></div>
       </div>
       <div>
         <div class="stat-label">現在の入力文字数</div>
-        <div class="stat-value"><span id="typed-length">0</span> / <span id="target-length-stat">1500</span>文字</div>
+        <div class="stat-value"><span id="typed-length">0</span> / <span id="target-length-stat">1150</span>文字</div>
       </div>
       <div>
         <div class="stat-label">正誤判定</div>
@@ -832,7 +812,7 @@
     <div class="result-card">
       <div class="result-header-tags">
         <span class="res-tag" id="res-theme-tag">No.01</span>
-        <span class="res-tag" id="res-grade-tag">2級</span>
+        <span class="res-tag" id="res-grade-tag">中級</span>
         <span class="res-tag" id="res-mode-tag">通常モード</span>
       </div>
       <h2 class="result-title">一括自動採点結果</h2>
@@ -845,11 +825,11 @@
 
       <div class="result-grid">
         <div class="result-item"><span>有効文字数</span><strong id="res-effective">0 文字</strong></div>
-        <div class="result-item"><span>純粋な正解文字数</span><strong id="res-correct">0 / 1500 文字</strong></div>
+        <div class="result-item"><span>純粋な正解文字数</span><strong id="res-correct">0 / 1150 文字</strong></div>
         <div class="result-item"><span>ミス文字数</span><strong id="res-wrong" class="penalty-text">0 文字</strong></div>
         <div class="result-item"><span>正確率</span><strong id="res-acc">100 %</strong></div>
         <div class="result-item"><span>有効速度</span><strong id="res-cpm">0 文字/分</strong></div>
-        <div class="result-item"><span>設定時間</span><strong id="res-time">1 分</strong></div>
+        <div class="result-item"><span>設定時間</span><strong id="res-time">10 分</strong></div>
       </div>
 
       <div class="miss-summary-box">
@@ -871,42 +851,53 @@
   <script>
     const FULLWIDTH_SPACE = "\u3000";
 
-    const FALLBACK_ARTICLES = [
+    const DIFFICULTY_META = {
+      beginner: { label: "初級", targetChars: 650 },
+      intermediate: { label: "中級", targetChars: 1150 },
+      advanced: { label: "上級", targetChars: 2050 }
+    };
+
+    const BUILTIN_ARTICLES = [
       {
-        title: "日本の四季と伝統文化の継承",
+        title: "【初級】放課後の図書室とタイピング練習（約650文字）",
+        difficulty: "beginner",
         paragraphs: [
-          " 日本列島は南北に長く伸びており、四季の移り変わりが極めて明瞭であるという地理的な特徴を持っています。春には桜の花が咲き誇り、夏には緑豊かな山々や青い海が輝き、秋には紅葉が山肌を鮮やかに染め上げ、冬には雪化粧をした静寂の風景が広がります。こうした季節ごとの自然の変化は、古くから日本人の美意識や生活様式に深い影響を与えてきました。",
-          " たとえば、和歌や俳句といった伝統的な文芸においては、季節を表す季語が重要な役割を果たしています。わずかな言葉の中に自然の情景や心の動きを凝縮する表現技法は、自然と共生してきた日本人ならではの感性の結晶と言えるでしょう。また、茶道や華道などの伝統芸能においても、その時期に最も美しい花や道具を選ぶことで、一期一会の空間を演出し、訪れる人々に季節の移ろいを感じさせる工夫が凝らされています。",
-          " 食文化の面でも、旬の食材を大切にする習慣が根付いています。春には山菜や筍、夏には鮎や夏野菜、秋には新米や松茸、冬には寒ブリや鍋料理など、その季節に最も栄養価が高く美味しいものを味わうことは、健康を保つ知恵でもありました。さらに、和菓子の世界では、季節の草花や風物詩をかたどった繊細な意匠が作られ、視覚と味覚の両方で四季を楽しむ文化が育まれました。",
-          " 現代社会においては、都市化の進展や技術の革新により、冷暖房の完備された室内で一年中快適に過ごすことが可能になりました。しかし、どれほど生活が便利になっても、自然のリズムに耳を傾け、先人たちが築き上げてきた文化や知恵を次世代へと受け継いでいくことは、私たちの心を豊かに保つうえで欠かせない大切な営みなのです。"
+          "　朝、目覚ましの音で目を覚ますと、窓の外はまだ薄暗く、ゆうがたに降った雨のなごりで道ばたの水たまりが静かに光っていました。私はかばんの中に教科書とノートがそろっているかを確かめてから、ひんやりとした空気の中を駅へ向かって歩き出しました。",
+          "　駅までの道の途中で、同じクラスのゆいと出会いました。ゆいは昨日の授業の内容を振り返りながら、歩く速さを少しゆるめて話しかけてくれます。ゆうきは部活動の朝練習があるため、今日は少し遅れて登校するそうです。じゆうに使える時間は限られていますが、放課後に図書室へ集まって一緒に勉強する約束を交わしました。そのりゆうはとても単純で、静かな環境のほうが互いに集中して課題に取り組めるからです。",
+          "　放課後の図書室に入ると、ぽんと小さな音がして、誰かが分厚い事典を机の上に置きました。私たちは周囲の迷惑にならないよう声をひそめ、ノートを開いて昨日の復習を始めます。タイピングの練習と同じで、最初は焦らずゆっくりと進め、指先や頭が温まってきたところで少しずつ速度を上げていきます。途中でつまずいても慌てず、一度深呼吸をしてから気持ちを切り替え、毎日一歩ずつ確実に前へ進むことが何より大切だと感じました。"
         ]
       },
       {
-        title: "デジタル社会における情報リテラシーと創造性",
+        title: "【中級】文化祭の喫茶店と大会への挑戦（約1150文字）",
+        difficulty: "intermediate",
         paragraphs: [
-          " 情報通信技術の急速な発展に伴い、私たちの日常生活やビジネスの現場は劇的な変化を遂げました。スマートフォンやパソコンを通じて、世界中の膨大な情報に瞬時にアクセスできる環境が整い、遠隔地にいる人々ともリアルタイムで意見を交わすことが当たり前となっています。このような時代において、単に機器を操作する技術だけでなく、情報を正しく見極め活用する情報リテラシーの重要性が高まっています。",
-          " インターネット上には信頼性の高い学術的な知見や公的機関の発表がある一方で、根拠の不確かな噂や意図的に操作された情報も混在しています。受け取った情報を鵜呑みにせず、発信元は信頼できるか、複数の異なる視点から裏付けが取れているか、いつの時点のデータであるかを冷静に確認する習慣を身につけることが求められます。批判的思考力を持って情報と向き合う姿勢こそが、誤った判断を防ぐ最大の防御策となります。",
-          " 同時に、定型的な作業やデータ処理の多くが自動化される現代では、人間にしか発揮できない創造性や共感力の価値がいっそう際立っています。既存の知識を組み合わせて新しいアイデアを生み出す力、相手の立場や感情を深く理解して信頼関係を築く力、そして複雑な課題に対して柔軟に解決策を模索する力は、これからの社会を切り拓く原動力となります。",
-          " 正確なタイピングスキルを磨くこともまた、自分の思考を滞りなくデジタル空間へと出力するための基礎体力と言えます。キーボードを見ずに正確な文章を素早く入力できるようになれば、指先の操作に意識を奪われることなく、文章の構成や表現の工夫、論理の組み立てに集中することができるようになります。日々の地道な練習を通じて基礎を固め、豊かな表現力を養っていきましょう。"
+          "　来月に迫った学校の文化祭に向けて、私たちのクラスでは手作りの喫茶店を出店することに決まりました。どのような飲み物や軽食を用意するか話し合うだけでも胸が躍ります。絵を描くことが得意なゆいは、入り口に飾る大きな看板のデザインを担当することになり、下書きの段階からとても丁寧に色を塗り重ねています。一方、行動力のあるゆうきは、必要な材料の買い出しや備品の運搬を率先して引き受けてくれました。放課後にじゆうに使える時間は決して多くありませんが、それぞれの得意分野を生かして協力すれば、きっと当日までに素晴らしいお店が完成すると信じています。",
+          "　準備を進めるにあたり、私たちはまず必要な物品を一覧表に書き出しました。机やいすの配置をはじめ、紙コップやお皿の数、壁を彩る飾りつけの用紙やテープまで、漏れがないように細かく確認していきます。こうした計画を早めに立てるりゆうは明確で、直前になってから慌てて買い足しに走る事態を防ぐためです。担任の先生にも相談して教室の使用許可を得た後、放課後に残って装飾づくりに取りかかりました。作業の途中、ぽんと軽快な音が響き、誰かがふくらませた風船が弾ける場面もありましたが、教室の中は次第に賑やかなお祭りの雰囲気に包まれていきました。",
+          "　文化祭の当日、朝早くに登校すると、前日のゆうがたに降った雨もすっかり上がり、爽やかな秋晴れが広がっていました。開店の時刻になると、廊下を歩いていた来場者が次々と足を止め、店内には笑顔と会話があふれます。途中で紙コップの在庫が少なくなる場面もありましたが、ゆうきが素早く倉庫へ補充に向かい、ゆいが落ち着いた声で案内を続けたおかげで、大きな混乱もなく乗り切ることができました。",
+          "　文化祭を終えた翌週からは、いよいよ目標としていたタイピングの大会に向けた本格的な練習が始まります。十分間で千百文字以上を正確に入力することが当面の目標です。速度ばかりを追い求めると指先が焦って誤字が増えてしまうため、まずは一文字ずつ確実に打つ姿勢を徹底しています。部活動の仲間たちと記録を競い合い、互いに良い点を取り入れながら、本番の日まで一日一日を大切に積み重ねていきます。"
         ]
       },
       {
-        title: "読書がもたらす思考の深化と対話の力",
+        title: "【上級】文化祭運営から学ぶ正確性と速度の両立（約2050文字）",
+        difficulty: "advanced",
         paragraphs: [
-          " 一冊の本を開くことは、時代や国境を越えて著者の思考と深く対話する静かな旅の始まりです。短い文章や断片的な情報が次々と流れていく現代のメディア環境とは異なり、書籍には筆者が長い時間をかけて推敲を重ねた論理の展開や、緻密な描写が体系的に収められています。腰を据えて一文一文を丁寧に読み進める経験は、集中力と読解力を着実に鍛えてくれます。",
-          " 物語や小説を読む際には、登場人物の喜びや葛藤を自分自身の体験のように追体験することで、他者の痛みを想像する力が育まれます。自分とは異なる時代や環境で生きる人々の価値観に触れることは、固定観念を解きほぐし、多様な生き方を認め合う寛容な心を養うきっかけにもなります。また、歴史書や科学書などの専門書からは、先人たちが直面した困難とそれを乗り越えた知恵を学ぶことができます。",
-          " さらに、読書によって得られた知識や感動を、自分の言葉で要約したり感想として書き留めたりすることで、理解はより確かなものへと定着します。他者の優れた文章表現に触れることは、語彙力を豊かにするだけでなく、相手に伝わりやすい文章構造を自然と身につける最良の学習法でもあります。良書との出会いを大切にし、日々の生活の中に静かな読書の時間を確保することは、生涯にわたって学び続けるための確かな土台となるでしょう。"
+          "　秋の深まりとともに学校の文化祭が来月に近づき、私たちのクラスでは企画会議を重ねた末、地域の人々や生徒が気軽に立ち寄れる喫茶店を運営することに決まりました。店舗の雰囲気や提供方法を考えるだけでも期待が膨らみます。普段から絵画制作に親しみ、細部まで妥協しないゆいは、店頭に掲げる案内看板の制作を担当することになりました。一方、状況判断に優れたゆうきは、食材や消耗品の調達計画をまとめ、効率よく買い出しを進める役割を担います。限られた放課後の時間の中で、生徒がじゆうに活動できる枠は決して広くありませんが、一人ひとりが責任を持って動けば、必ず満足のいく空間を作り上げられるはずです。",
+          "　円滑に準備を進めるため、私たちは最初に必要な資材と作業工程をすべて紙に書き出しました。座席のレイアウトや動線の確保に加え、飲料用のカップ、取り皿、装飾用の色紙や接着テープに至るまで、数量を厳密に把握しておきます。このように初期段階で段取りを固めておくりゆうは至って合理的であり、当日に備品が不足して現場が混乱するのを未然に防ぐためです。職員室で先生に教室の利用規約を確認した後、放課後の教室に集まって飾りつけの制作を開始しました。作業の合間には、ぽんと軽やかな音を立てて風船がふくらみ、殺風景だった空間が少しずつ華やかな祝祭の場へと姿を変えていきました。",
+          "　文化祭の前日はゆうがたから激しい雨が降り、湿気で飾りつけの紙がたわまないか心配されましたが、翌朝には雲一つない晴天に恵まれました。開店の合図とともに多くのお客さんが訪れ、注文の受け答えや配膳で教室内は活気に満ちあふれます。昼過ぎには廊下に長い行列ができるほどの盛況ぶりとなり、途中で紙コップの予備が底をつきかける場面もありました。しかし、ゆうきが即座に保管庫から予備を運び込み、ゆいが待ち時間の案内を丁寧に行ったことで、誰一人として不満を抱くことなく楽しんでいただくことができました。",
+          "　行事を成功裏に終えた後、私たちの関心は次の大きな目標であるタイピング大会へと向かいました。十分間という制限時間の中で千五百文字から二千文字の領域に挑むためには、単なる指の速さだけでなく、長文を正確に読み取る集中力と安定したリズムが不可欠です。速度だけを意識すると指先が滑って誤字が連鎖しやすいため、まずは一文を適切な意味のまとまりで区切り、変換のタイミングを一定に保つ練習を繰り返しています。",
+          "　放課後のパソコン室では、部活動の仲間たちと同じ課題文を打ち、総字数とミス数を詳細に比較する取り組みを続けています。ゆいは句読点や段落の改行を一切おろそかにせず正確な入力を貫き、ゆうきは迷いのない打鍵で安定した速度を維持しています。練習後に行う振り返りの場では、なぜ同じ箇所で打ち間違いが起きるのかを言葉にして共有し、次の試行へと生かしています。",
+          "　そもそも、文章を正確かつ迅速に入力する技術は、単なる競技の記録を競うためだけのものではありません。自分の頭の中に浮かんだ考えや感情を、滞りなく文字として表現するための大切な基礎力でもあります。一文字の誤りが全体の意味を変えてしまうこともあるからこそ、丁寧さとスピードの両立を目指す姿勢は、これからの学習や社会生活においても大きな財産となるでしょう。",
+          "　今日も練習を終えるころ、窓の外は穏やかな夕焼けに染まっていました。机の上の資料を整え、明日の課題を確認した私たちは、静かな達成感を胸に教室を後にします。本番の日まで残りわずかな期間となりましたが、これまで積み重ねてきた日々の努力を信じ、仲間と励まし合いながら最高の結果を目指して挑戦を続けていきます。"
         ]
       }
     ];
 
     let LONG_ARTICLES = [];
-    let currentStoryIndex = 0;
-    let currentGrade = 2;
-    let targetCharCount = 1500;
+    let currentStoryIndex = 1; // デフォルトは中級
+    let currentDifficulty = "intermediate";
     let gameMode = "normal";
-    let duration = 60;
-    let timeLeft = 60;
+    let duration = 600;
+    let timeLeft = 600;
     let targetText = "";
     let isPlaying = false;
     let isFinished = false;
@@ -916,7 +907,6 @@
 
     const mainTitleEl = document.getElementById("main-title");
     const themeSelectEl = document.getElementById("theme-select");
-    const dataBannerEl = document.getElementById("data-banner");
     const sampleBoxEl = document.getElementById("sample-box");
     const sampleEl = document.getElementById("sample-text");
     const inputBoxEl = document.getElementById("input-box");
@@ -959,25 +949,21 @@
     async function loadArticlesData() {
       try {
         const response = await fetch("./articles.json", { cache: "no-store" });
-        if (!response.ok) {
-          throw new Error(`HTTPエラー: ${response.status}`);
-        }
+        if (!response.ok) throw new Error("fetch failed");
         const data = await response.json();
-        if (!Array.isArray(data) || data.length === 0) {
-          throw new Error("問題データが空です");
-        }
+        if (!Array.isArray(data) || data.length === 0) throw new Error("empty data");
         LONG_ARTICLES = data;
-        dataBannerEl.style.display = "none";
-        mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問収録）`;
-        initThemeDropdown();
-        prepareDocument();
       } catch (err) {
-        LONG_ARTICLES = FALLBACK_ARTICLES;
-        dataBannerEl.style.display = "flex";
-        mainTitleEl.textContent = `日本語長文タイピング検定（内蔵${LONG_ARTICLES.length}問）`;
-        initThemeDropdown();
-        prepareDocument();
+        LONG_ARTICLES = BUILTIN_ARTICLES;
       }
+
+      mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問）`;
+      initThemeDropdown();
+
+      // 中級（intermediate）の記事を初期選択
+      const defaultIdx = LONG_ARTICLES.findIndex(a => a.difficulty === currentDifficulty);
+      currentStoryIndex = defaultIdx >= 0 ? defaultIdx : 0;
+      prepareDocument();
     }
 
     function handleManualJsonUpload(event) {
@@ -992,8 +978,7 @@
           }
           LONG_ARTICLES = parsed;
           currentStoryIndex = 0;
-          dataBannerEl.style.display = "none";
-          mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問収録）`;
+          mainTitleEl.textContent = `日本語長文タイピング検定（全${LONG_ARTICLES.length}問）`;
           initThemeDropdown();
           resetWithCurrentStory();
         } catch (err) {
@@ -1011,9 +996,36 @@
       }).join("");
     }
 
+    function syncDifficultyButtons(diffKey) {
+      if (!diffKey || !DIFFICULTY_META[diffKey]) return;
+      currentDifficulty = diffKey;
+      document.querySelectorAll("#difficulty-selector .selector-btn").forEach(b => b.classList.remove("active"));
+      const targetBtn = document.getElementById(`btn-diff-${diffKey}`);
+      if (targetBtn) targetBtn.classList.add("active");
+    }
+
+    function setDifficulty(diffKey, btn) {
+      if (isPlaying) return;
+      syncDifficultyButtons(diffKey);
+
+      const matchedIndices = LONG_ARTICLES
+        .map((art, idx) => ({ art, idx }))
+        .filter(item => item.art.difficulty === diffKey)
+        .map(item => item.idx);
+
+      if (matchedIndices.length > 0) {
+        currentStoryIndex = matchedIndices[0];
+      }
+      resetWithCurrentStory();
+    }
+
     function selectStoryByIndex(idxStr) {
       if (LONG_ARTICLES.length === 0) return;
       currentStoryIndex = parseInt(idxStr, 10) || 0;
+      const selectedArt = LONG_ARTICLES[currentStoryIndex];
+      if (selectedArt && selectedArt.difficulty) {
+        syncDifficultyButtons(selectedArt.difficulty);
+      }
       resetWithCurrentStory();
       inputEl.focus();
     }
@@ -1079,15 +1091,6 @@
       return `${m}:${s}`;
     }
 
-    function setGrade(grade, charCount, btn) {
-      if (isPlaying) return;
-      currentGrade = grade;
-      targetCharCount = charCount;
-      document.querySelectorAll("#grade-selector .selector-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      resetWithCurrentStory();
-    }
-
     function setMode(mode) {
       if (isPlaying) return;
       gameMode = mode;
@@ -1146,26 +1149,18 @@
       return text;
     }
 
-    function buildExactTargetText(article, desiredLength) {
-      const baseText = normalizeUnicodeAndNewlines(article.paragraphs.join("\n"));
-      if (!baseText) return "";
-
-      let combined = baseText;
-      while (combined.length < desiredLength + 20) {
-        combined += "\n" + baseText;
-      }
-
-      let sliced = combined.slice(0, desiredLength);
-      if (sliced.endsWith("\n")) {
-        sliced = sliced.slice(0, -1) + combined[desiredLength];
-      }
-      return sliced;
+    function buildTargetText(article) {
+      return normalizeUnicodeAndNewlines(article.paragraphs.join("\n"));
     }
 
     function prepareDocument() {
       if (LONG_ARTICLES.length === 0) return;
       const article = LONG_ARTICLES[currentStoryIndex];
-      targetText = buildExactTargetText(article, targetCharCount);
+      targetText = buildTargetText(article);
+
+      const diffKey = article.difficulty || currentDifficulty;
+      syncDifficultyButtons(diffKey);
+      const diffLabel = DIFFICULTY_META[diffKey] ? DIFFICULTY_META[diffKey].label : "標準";
 
       isFinished = false;
       isComposing = false;
@@ -1176,7 +1171,7 @@
       sampleEl.scrollTop = 0;
 
       themeSelectEl.value = String(currentStoryIndex);
-      docLengthInfoEl.textContent = `${currentGrade}級 / 課題文字数：${targetText.length}文字`;
+      docLengthInfoEl.textContent = `難易度：${diffLabel} / 課題文字数：${targetText.length}文字`;
       targetLengthStatEl.textContent = String(targetText.length);
       statusInfoEl.textContent = "状態：待機中（打ち始めるとタイマー開始）";
       typedLengthEl.textContent = "0";
@@ -1469,8 +1464,9 @@
       }
 
       const numStr = String(currentStoryIndex + 1).padStart(2, "0");
+      const diffLabel = DIFFICULTY_META[currentDifficulty] ? DIFFICULTY_META[currentDifficulty].label : "標準";
       document.getElementById("res-theme-tag").textContent = `No.${numStr} ${LONG_ARTICLES[currentStoryIndex].title}`;
-      document.getElementById("res-grade-tag").textContent = `${currentGrade}級 (${targetText.length}文字)`;
+      document.getElementById("res-grade-tag").textContent = `${diffLabel} (${targetText.length}文字)`;
       const modeTagEl = document.getElementById("res-mode-tag");
       const penaltyBannerEl = document.getElementById("res-penalty-banner");
 
