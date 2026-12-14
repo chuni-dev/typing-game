@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>日本語長文タイピング検定（通常／大会モード）</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='8' y='22' width='84' height='56' rx='12' fill='%231e1e2e' stroke='%2389b4fa' stroke-width='6'/><rect x='20' y='34' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='37' y='34' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='54' y='34' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='71' y='34' width='10' height='10' rx='2' fill='%23f38ba8'/><rect x='20' y='49' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='37' y='49' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='54' y='49' width='12' height='10' rx='2' fill='%23cdd6f4'/><rect x='71' y='49' width='10' height='10' rx='2' fill='%23a6e3a1'/><rect x='28' y='63' width='44' height='8' rx='3' fill='%2389b4fa'/></svg>">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e1e2e'/><rect x='14' y='28' width='72' height='44' rx='8' fill='none' stroke='%2389b4fa' stroke-width='5'/><rect x='24' y='38' width='10' height='8' rx='2' fill='%23cdd6f4'/><rect x='38' y='38' width='10' height='8' rx='2' fill='%23cdd6f4'/><rect x='52' y='38' width='10' height='8' rx='2' fill='%23cdd6f4'/><rect x='66' y='38' width='10' height='8' rx='2' fill='%23f38ba8'/><rect x='30' y='54' width='40' height='7' rx='3' fill='%2389b4fa'/></svg>">
   <style>
     :root {
       --bg-base: #11111b;
@@ -474,6 +475,17 @@
       background: rgba(249, 226, 175, 0.25);
     }
 
+    .result-show-btn {
+      background: rgba(137, 180, 250, 0.18);
+      color: var(--accent-blue);
+      border: 1px solid var(--accent-blue);
+      font-weight: bold;
+    }
+
+    .result-show-btn:hover {
+      background: rgba(137, 180, 250, 0.3);
+    }
+
     .warning-toast {
       display: none;
       color: var(--accent-red);
@@ -834,6 +846,7 @@
       <button class="main-btn" onclick="manualStart()">スタート（入力欄にフォーカス）</button>
       <button class="sub-btn" onclick="retrySameStory()">最初からやり直し (Esc)</button>
       <button class="sub-btn" onclick="switchToRandomStory()">ランダムで別の問題に変更</button>
+      <button class="sub-btn result-show-btn" id="show-result-btn" onclick="openResultModal()" style="display:none;">採点結果を表示</button>
       <button class="sub-btn finish-btn" id="finish-early-btn" onclick="finishAndGrade()" style="display:none;">途中で採点して終了する</button>
       <div class="warning-toast" id="warning-toast">※コピー＆ペースト操作は禁止されています！</div>
       <div class="hint" id="mode-hint">※制限時間終了で自動採点 ／ Escキーを押すといつでも同じ問題文の最初からやり直せます</div>
@@ -992,6 +1005,7 @@
     const judgeStatusEl = document.getElementById("judge-status");
     const accuracyStatusEl = document.getElementById("accuracy-status");
     const finishEarlyBtn = document.getElementById("finish-early-btn");
+    const showResultBtn = document.getElementById("show-result-btn");
     const warningToastEl = document.getElementById("warning-toast");
     const resultOverlay = document.getElementById("result-overlay");
 
@@ -1215,6 +1229,7 @@
       accuracyStatusEl.textContent = "終了後に算出";
       accuracyStatusEl.className = "stat-value stat-hidden";
       finishEarlyBtn.style.display = "none";
+      showResultBtn.style.display = "none";
     }
 
     function resetWithCurrentStory() {
@@ -1262,6 +1277,7 @@
       updateTimerDisplay();
       statusInfoEl.textContent = "状態：計測中（正誤判定は終了後に一括表示）";
       finishEarlyBtn.style.display = "inline-block";
+      showResultBtn.style.display = "none";
 
       clearInterval(timer);
       timer = setInterval(() => {
@@ -1458,6 +1474,7 @@
       updateTimerDisplay();
       inputEl.disabled = true;
       finishEarlyBtn.style.display = "none";
+      showResultBtn.style.display = "inline-block";
       statusInfoEl.textContent = "状態：採点完了";
 
       const userText = normalizeUserInput(inputEl.value);
@@ -1550,6 +1567,11 @@
         }).join("");
       }
 
+      resultOverlay.style.display = "flex";
+    }
+
+    function openResultModal() {
+      if (!isFinished) return;
       resultOverlay.style.display = "flex";
     }
 
