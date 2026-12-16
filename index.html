@@ -641,6 +641,10 @@
       color: var(--accent-red);
     }
 
+    .result-item strong.ten-min-text {
+      color: var(--accent-green);
+    }
+
     .miss-summary-box {
       background: var(--bg-panel);
       border-radius: 12px;
@@ -881,10 +885,12 @@
       <div class="result-grid">
         <div class="result-item"><span>有効文字数</span><strong id="res-effective">0 文字</strong></div>
         <div class="result-item"><span>純粋な正解文字数</span><strong id="res-correct">0 / 2050 文字</strong></div>
+        <div class="result-item"><span>10分換算（有効文字数）</span><strong id="res-ten-min" class="ten-min-text">0 文字</strong></div>
         <div class="result-item"><span>ミス文字数</span><strong id="res-wrong" class="penalty-text">0 文字</strong></div>
-        <div class="result-item"><span>正確率</span><strong id="res-acc">100 %</strong></div>
         <div class="result-item"><span>有効速度</span><strong id="res-cpm">0 文字/分</strong></div>
+        <div class="result-item"><span>正確率</span><strong id="res-acc">100 %</strong></div>
         <div class="result-item"><span>設定時間</span><strong id="res-time">10 分</strong></div>
+        <div class="result-item"><span>実計測時間</span><strong id="res-elapsed">10分00秒</strong></div>
       </div>
 
       <div class="miss-summary-box">
@@ -1498,6 +1504,7 @@
 
       const elapsedSec = Math.max(1, duration - timeLeft);
       const effectiveCpm = Math.round((effectiveChars / elapsedSec) * 60);
+      const tenMinEquivalent = Math.floor((effectiveChars / elapsedSec) * 600);
       const totalJudged = correct + wrong;
       const finalAcc = totalJudged > 0 ? (correct / totalJudged) * 100 : 0;
       const roundedAcc = Math.round(finalAcc * 10) / 10;
@@ -1542,13 +1549,18 @@
       rankEl.textContent = rank;
       rankEl.className = `rank-badge rank-${rank}`;
 
+      const elapsedMin = Math.floor(elapsedSec / 60);
+      const elapsedRemSec = (elapsedSec % 60).toString().padStart(2, "0");
+
       document.getElementById("res-score").textContent = rawScore.toLocaleString();
       document.getElementById("res-effective").textContent = `${effectiveChars} 文字`;
       document.getElementById("res-correct").textContent = `${correct} / ${targetText.length} 文字`;
+      document.getElementById("res-ten-min").textContent = `${tenMinEquivalent.toLocaleString()} 文字`;
       document.getElementById("res-wrong").textContent = `${wrong} 文字 (-${penaltyChars})`;
-      document.getElementById("res-acc").textContent = `${roundedAcc} %`;
       document.getElementById("res-cpm").textContent = `${effectiveCpm} 文字/分`;
+      document.getElementById("res-acc").textContent = `${roundedAcc} %`;
       document.getElementById("res-time").textContent = `${Math.round(duration / 60)} 分`;
+      document.getElementById("res-elapsed").textContent = `${elapsedMin}分${elapsedRemSec}秒`;
 
       const missListEl = document.getElementById("miss-list");
       const missSummaryCountEl = document.getElementById("miss-summary-count");
